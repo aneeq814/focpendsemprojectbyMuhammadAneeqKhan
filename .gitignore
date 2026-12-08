@@ -2,5 +2,4 @@ build*/
 smoke-output/
 *.zip
 .DS_Store
-assets/gta6_theme.mp3
 shooting_range_save.cfg
