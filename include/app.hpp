@@ -123,6 +123,8 @@ public:
     [[nodiscard]] bool HasSettingsIconTexture() const noexcept { return hasSettingsIconTex_; }
     [[nodiscard]] const Texture2D& MenuVideoTexture() const noexcept { return menuVideoTex_; }
     [[nodiscard]] bool HasMenuVideoTexture() const noexcept { return hasMenuVideoTex_; }
+    [[nodiscard]] const Texture2D& GunVaultBgTexture() const noexcept { return gunVaultBgTex_; }
+    [[nodiscard]] bool HasGunVaultBgTexture() const noexcept { return hasGunVaultBgTex_; }
     [[nodiscard]] const Texture2D* GunTexture(int index) const noexcept;
 
 private:
@@ -185,6 +187,8 @@ private:
     VideoBackground menuVideo_;
     Texture2D menuVideoTex_{};
     bool hasMenuVideoTex_ = false;
+    Texture2D gunVaultBgTex_{};
+    bool hasGunVaultBgTex_ = false;
     std::array<Texture2D, kGunCount> gunTextures_{};
     std::array<bool, kGunCount> hasGunTexture_{};
     bool initialized_ = false;

@@ -467,7 +467,32 @@ void DrawTermsAndName(const App& app) {
 }
 
 void DrawGunVault(const App& app) {
-    DrawSlateBackground(app.Elapsed());
+    if (app.HasGunVaultBgTexture()) {
+        const Texture2D& bg = app.GunVaultBgTexture();
+        const float bw = static_cast<float>(bg.width);
+        const float bh = static_cast<float>(bg.height);
+        const float dstAspect = static_cast<float>(kScreenWidth) / static_cast<float>(kScreenHeight);
+        const float srcAspect = bw / std::max(1.0f, bh);
+        Rectangle src{0.0f, 0.0f, bw, bh};
+        if (srcAspect > dstAspect) {
+            src.width = bh * dstAspect;
+            src.x = (bw - src.width) * 0.5f;
+        } else {
+            src.height = bw / dstAspect;
+            src.y = (bh - src.height) * 0.5f;
+        }
+        DrawTexturePro(bg, src,
+                       {0.0f, 0.0f, static_cast<float>(kScreenWidth), static_cast<float>(kScreenHeight)},
+                       {0.0f, 0.0f}, 0.0f, WHITE);
+        // Subtle atmospheric scrim so cards, pills, and banner read crisply over the armory
+        DrawRectangle(0, 0, kScreenWidth, kScreenHeight, Fade(Color{8, 12, 17, 255}, 0.28f));
+        DrawRectangleGradientV(0, 0, kScreenWidth, 72,
+                               Fade(Color{8, 12, 17, 255}, 0.58f), Fade(Color{8, 12, 17, 255}, 0.0f));
+        DrawRectangleGradientV(0, 600, kScreenWidth, 120,
+                               Fade(Color{8, 12, 17, 255}, 0.0f), Fade(Color{8, 12, 17, 255}, 0.62f));
+    } else {
+        DrawSlateBackground(app.Elapsed());
+    }
     constexpr DrillMode modes[4] = {
         DrillMode::Evaluation, DrillMode::RapidDrill,
         DrillMode::PrecisionGauntlet, DrillMode::FreePractice
@@ -492,7 +517,10 @@ void DrawGunVault(const App& app) {
         if (hover) previewGunIndex = i;
         char value[32];
 
-        UiPanel(card, 0.05f, selected ? colors::kPanelHi : colors::kPanel,
+        const Color cardFill = app.HasGunVaultBgTexture()
+            ? Fade(selected ? colors::kPanelHi : colors::kPanel, selected ? 0.80f : 0.72f)
+            : (selected ? colors::kPanelHi : colors::kPanel);
+        UiPanel(card, 0.05f, cardFill,
                 selected ? colors::kGold : (hover ? colors::kMuted : Fade(colors::kBorder, 0.5f)),
                 selected ? 2.5f : 1.5f);
 

@@ -188,6 +188,17 @@ void App::Init(bool noAudio, const std::string& musicOverride) {
         }
     }
 
+    std::string gunVaultBgPath;
+    if (FindAsset("gun_vault_bg.png", gunVaultBgPath)) {
+        Texture2D tex = LoadTexture(gunVaultBgPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            gunVaultBgTex_ = tex;
+            hasGunVaultBgTex_ = true;
+        }
+    }
+
     std::string menuVideoPath;
     if (FindAsset("menu_bg.mp4", menuVideoPath) && menuVideo_.Open(menuVideoPath) &&
         menuVideo_.FrameRgba() != nullptr) {
@@ -236,6 +247,7 @@ void App::Shutdown() {
     if (hasInstructorTex_) { UnloadTexture(instructorTex_); hasInstructorTex_ = false; instructorTex_ = {}; }
     if (hasClubLogoTex_) { UnloadTexture(clubLogoTex_); hasClubLogoTex_ = false; clubLogoTex_ = {}; }
     if (hasSettingsIconTex_) { UnloadTexture(settingsIconTex_); hasSettingsIconTex_ = false; settingsIconTex_ = {}; }
+    if (hasGunVaultBgTex_) { UnloadTexture(gunVaultBgTex_); hasGunVaultBgTex_ = false; gunVaultBgTex_ = {}; }
     if (hasMenuVideoTex_) { UnloadTexture(menuVideoTex_); hasMenuVideoTex_ = false; menuVideoTex_ = {}; }
     menuVideo_.Close();
     for (std::size_t i = 0; i < kGunCount; ++i) {
