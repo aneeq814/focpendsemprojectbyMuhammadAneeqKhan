@@ -2,7 +2,7 @@
 
 A desktop **C++20 / raylib 5.5 / CMake** tactical shooting range simulator and virtual firearm pre-screening game — evolved from an original C99 prototype into a modern C++20 edition.
 
-**Developed by:** Muhammad Aneeq Khan (**Aneeq's Shooting Club**)
+**Developed by:** Muhammad Aneeq Khan (A proud NUSTIAN)(**Aneeq's Shooting Club**)
 
 ---
 
