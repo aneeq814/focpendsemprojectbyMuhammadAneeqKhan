@@ -101,22 +101,31 @@ void DrawMainMenu(const App& app) {
     }
 
     DrawRectangle(112, 59, 32, 3, colors::kGold);
-    UiBold(app, "FOCP / C++20 ENHANCED EDITION", 156, 51, 16, colors::kGold);
+    UiBold(app, "FOCP END SEMESTER PROJECT", 156, 51, 16, colors::kGold);
     UiText(app, "VIRTUAL FIREARM PRE-SCREENING", 112, 113, 24, colors::kMuted);
     UiBold(app, "SHOOTING RANGE", 108, 152, 65, colors::kText);
-    UiBold(app, "SIMULATOR", 111, 218, 45, colors::kGold);
+    UiBold(app, "SIMULATOR GAME", 111, 218, 45, colors::kGold);
 
+    constexpr float kLogoSize = 112.0f;
+    const Vector2 clubLogoCenter = app.HasAneeqLogoTexture() ? Vector2{532.0f, 86.0f} : Vector2{604.0f, 92.0f};
     if (app.HasClubLogoTexture()) {
         const Texture2D& logo = app.ClubLogoTexture();
-        constexpr float kLogoSize = 124.0f;
-        const Vector2 logoCenter{604.0f, 92.0f};
-        const float spinDeg = std::fmod(app.Elapsed() * 14.0f, 360.0f);
-        DrawCircleV({logoCenter.x + 3.0f, logoCenter.y + 5.0f}, kLogoSize * 0.5f, Fade(BLACK, 0.42f));
-        DrawRing(logoCenter, kLogoSize * 0.5f - 0.5f, kLogoSize * 0.5f + 2.0f, 0.0f, 360.0f, 72, Fade(colors::kGold, 0.45f));
+        DrawCircleV({clubLogoCenter.x + 3.0f, clubLogoCenter.y + 5.0f}, kLogoSize * 0.5f, Fade(BLACK, 0.42f));
+        DrawRing(clubLogoCenter, kLogoSize * 0.5f - 0.5f, kLogoSize * 0.5f + 2.0f, 0.0f, 360.0f, 72, Fade(colors::kGold, 0.45f));
         DrawTexturePro(logo,
                        {0.0f, 0.0f, static_cast<float>(logo.width), static_cast<float>(logo.height)},
-                       {logoCenter.x, logoCenter.y, kLogoSize, kLogoSize},
-                       {kLogoSize * 0.5f, kLogoSize * 0.5f}, spinDeg, WHITE);
+                       {clubLogoCenter.x, clubLogoCenter.y, kLogoSize, kLogoSize},
+                       {kLogoSize * 0.5f, kLogoSize * 0.5f}, 0.0f, WHITE);
+    }
+    if (app.HasAneeqLogoTexture()) {
+        const Texture2D& aneeqLogo = app.AneeqLogoTexture();
+        const Vector2 aneeqCenter{664.0f, 86.0f};
+        DrawCircleV({aneeqCenter.x + 3.0f, aneeqCenter.y + 5.0f}, kLogoSize * 0.5f, Fade(BLACK, 0.42f));
+        DrawRing(aneeqCenter, kLogoSize * 0.5f - 0.5f, kLogoSize * 0.5f + 2.0f, 0.0f, 360.0f, 72, Fade(colors::kText, 0.42f));
+        DrawTexturePro(aneeqLogo,
+                       {0.0f, 0.0f, static_cast<float>(aneeqLogo.width), static_cast<float>(aneeqLogo.height)},
+                       {aneeqCenter.x, aneeqCenter.y, kLogoSize, kLogoSize},
+                       {kLogoSize * 0.5f, kLogoSize * 0.5f}, 0.0f, WHITE);
     }
 
     for (int i = 0; i < 4; ++i) {
@@ -230,7 +239,7 @@ void DrawMainMenu(const App& app) {
         UiCentered(app, "Five rings. Six weapons. Four drills.", 968, 618, 18, colors::kMuted, false);
     }
     DrawLine(112, 660, 1188, 660, Fade(colors::kBorder, 0.3f));
-    UiCentered(app, "Credits to the respective owner: Muhammad Aneeq Khan", 640, 677, 20, colors::kGold, false);
+    UiCentered(app, "\xC2\xA9 Copyright Reserved By Respective Owner Muhammad Aneeq Khan.", 640, 677, 20, colors::kGold, false);
 
     // Top-right Settings Gear icon button
     {

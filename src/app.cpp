@@ -27,14 +27,21 @@ Font LoadUiFont(const std::string& filename, bool& owned) {
         unsigned char* fileData = LoadFileData(path.c_str(), &fileSize);
         if (fileData != nullptr && fileSize > 0) {
             constexpr int kFontBaseSize = 96;
-            constexpr int kGlyphCount = 95;
+            constexpr int kAsciiCount = 95;
+            constexpr int kGlyphCount = kAsciiCount + 1;
             constexpr int kGlyphPadding = 8;
+
+            std::array<int, kGlyphCount> codepoints{};
+            for (int i = 0; i < kAsciiCount; ++i) {
+                codepoints[static_cast<std::size_t>(i)] = 32 + i;
+            }
+            codepoints[static_cast<std::size_t>(kAsciiCount)] = 0x00A9;  // Copyright symbol
 
             Font loaded{};
             loaded.baseSize = kFontBaseSize;
             loaded.glyphCount = kGlyphCount;
             loaded.glyphPadding = kGlyphPadding;
-            loaded.glyphs = LoadFontData(fileData, fileSize, kFontBaseSize, nullptr, kGlyphCount, FONT_DEFAULT);
+            loaded.glyphs = LoadFontData(fileData, fileSize, kFontBaseSize, codepoints.data(), kGlyphCount, FONT_DEFAULT);
             UnloadFileData(fileData);
 
             if (loaded.glyphs != nullptr) {
@@ -145,6 +152,17 @@ void App::Init(bool noAudio, const std::string& musicOverride) {
         }
     }
 
+    std::string instructorAvatarPath;
+    if (FindAsset("instructor_avatar.png", instructorAvatarPath)) {
+        Texture2D tex = LoadTexture(instructorAvatarPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            instructorAvatarTex_ = tex;
+            hasInstructorAvatarTex_ = true;
+        }
+    }
+
     std::string logoPath;
     if (FindAsset("club_logo.png", logoPath)) {
         Texture2D tex = LoadTexture(logoPath.c_str());
@@ -153,6 +171,61 @@ void App::Init(bool noAudio, const std::string& musicOverride) {
             SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
             clubLogoTex_ = tex;
             hasClubLogoTex_ = true;
+        }
+    }
+
+    std::string aneeqLogoPath;
+    if (FindAsset("aneeq_logo.png", aneeqLogoPath)) {
+        Texture2D tex = LoadTexture(aneeqLogoPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            aneeqLogoTex_ = tex;
+            hasAneeqLogoTex_ = true;
+        }
+    }
+
+    std::string unitBadgePath;
+    if (FindAsset("unit_badge.png", unitBadgePath)) {
+        Texture2D tex = LoadTexture(unitBadgePath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            unitBadgeTex_ = tex;
+            hasUnitBadgeTex_ = true;
+        }
+    }
+
+    std::string forceBadgePath;
+    if (FindAsset("force_badge.png", forceBadgePath)) {
+        Texture2D tex = LoadTexture(forceBadgePath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            forceBadgeTex_ = tex;
+            hasForceBadgeTex_ = true;
+        }
+    }
+
+    std::string stampPassedPath;
+    if (FindAsset("stamp_passed.png", stampPassedPath)) {
+        Texture2D tex = LoadTexture(stampPassedPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            stampPassedTex_ = tex;
+            hasStampPassedTex_ = true;
+        }
+    }
+
+    std::string stampTryAgainPath;
+    if (FindAsset("stamp_try_again.png", stampTryAgainPath)) {
+        Texture2D tex = LoadTexture(stampTryAgainPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            stampTryAgainTex_ = tex;
+            hasStampTryAgainTex_ = true;
         }
     }
 
@@ -245,7 +318,13 @@ void App::Shutdown() {
     if (ownsFont_) { UnloadFont(font_); ownsFont_ = false; }
     if (ownsBold_) { UnloadFont(bold_); ownsBold_ = false; }
     if (hasInstructorTex_) { UnloadTexture(instructorTex_); hasInstructorTex_ = false; instructorTex_ = {}; }
+    if (hasInstructorAvatarTex_) { UnloadTexture(instructorAvatarTex_); hasInstructorAvatarTex_ = false; instructorAvatarTex_ = {}; }
     if (hasClubLogoTex_) { UnloadTexture(clubLogoTex_); hasClubLogoTex_ = false; clubLogoTex_ = {}; }
+    if (hasAneeqLogoTex_) { UnloadTexture(aneeqLogoTex_); hasAneeqLogoTex_ = false; aneeqLogoTex_ = {}; }
+    if (hasUnitBadgeTex_) { UnloadTexture(unitBadgeTex_); hasUnitBadgeTex_ = false; unitBadgeTex_ = {}; }
+    if (hasForceBadgeTex_) { UnloadTexture(forceBadgeTex_); hasForceBadgeTex_ = false; forceBadgeTex_ = {}; }
+    if (hasStampPassedTex_) { UnloadTexture(stampPassedTex_); hasStampPassedTex_ = false; stampPassedTex_ = {}; }
+    if (hasStampTryAgainTex_) { UnloadTexture(stampTryAgainTex_); hasStampTryAgainTex_ = false; stampTryAgainTex_ = {}; }
     if (hasSettingsIconTex_) { UnloadTexture(settingsIconTex_); hasSettingsIconTex_ = false; settingsIconTex_ = {}; }
     if (hasGunVaultBgTex_) { UnloadTexture(gunVaultBgTex_); hasGunVaultBgTex_ = false; gunVaultBgTex_ = {}; }
     if (hasMenuVideoTex_) { UnloadTexture(menuVideoTex_); hasMenuVideoTex_ = false; menuVideoTex_ = {}; }

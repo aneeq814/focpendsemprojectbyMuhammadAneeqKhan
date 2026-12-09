@@ -89,10 +89,10 @@ void DrawDesk() {
 }
 
 void DrawBoard(float y) {
-    DrawRectangleRounded({150, y + 13, 1000, 630}, 0.035f, 10, Fade(BLACK, 0.35f));
-    DrawRectangleRounded({140, y, 1000, 630}, 0.035f, 10, {77, 51, 35, 255});
-    DrawRectangleRounded({145, y + 5, 990, 620}, 0.035f, 10, {108, 76, 48, 255});
-    for (int i = 0; i < 36; ++i) {
+    DrawRectangleRounded({150, y + 13, 1000, 614}, 0.035f, 10, Fade(BLACK, 0.35f));
+    DrawRectangleRounded({140, y, 1000, 614}, 0.035f, 10, {77, 51, 35, 255});
+    DrawRectangleRounded({145, y + 5, 990, 604}, 0.035f, 10, {108, 76, 48, 255});
+    for (int i = 0; i < 35; ++i) {
         const float lineY = y + 19.0f + static_cast<float>(i) * 16.5f;
         DrawLineEx({154, lineY}, {1127, lineY + 1.7f}, 1.0f, {137, 99, 60, 55});
     }
@@ -297,28 +297,79 @@ void DrawScorecard(const App& app, Paper paper) {
 
     if (app.ClipboardElapsed() >= 3.6f) {
         const bool passed = s.IsPassed();
-        const char* label = passed ? "PASSED" : "TRY AGAIN";
-        const Color c = passed ? Color{43, 110, 72, 230} : Color{161, 53, 46, 230};
-        const Vector2 center = PaperPoint(paper, 331, 443);
-        const float scale = 1.0f + (1.0f - std::clamp((app.ClipboardElapsed() - 3.6f) / 0.16f, 0.0f, 1.0f)) * 0.75f;
-        const float size = 32.0f * scale;
-        const Vector2 ts = MeasureTextEx(app.BoldFont(), label, size, scale);
-        RoundedOutline(center, 185 * scale, 75 * scale, 8 * scale, -12, 3 * scale, c);
-        RoundedOutline(center, 173 * scale, 63 * scale, 4 * scale, -12, 1.3f * scale, c);
-        DrawTextPro(app.BoldFont(), label, RotatedOffset(center, {0, -5 * scale}, -12),
-                    {ts.x * 0.5f, ts.y * 0.5f}, -12, size, scale, c);
+        const float progress = std::clamp((app.ClipboardElapsed() - 3.6f) / 0.16f, 0.0f, 1.0f);
+        const float scale = 1.0f + (1.0f - progress) * 0.75f;
+        const bool hasTex = passed ? app.HasStampPassedTexture() : app.HasStampTryAgainTexture();
+        if (hasTex) {
+            const Texture2D& stampTex = passed ? app.StampPassedTexture() : app.StampTryAgainTexture();
+            const Vector2 center = PaperPoint(paper, 334, 434);
+            const float drawnSize = 148.0f * scale;
+            const float alpha = 0.90f * std::clamp(progress * 2.5f + 0.35f, 0.0f, 1.0f);
+            DrawTexturePro(stampTex,
+                           {0.0f, 0.0f, static_cast<float>(stampTex.width), static_cast<float>(stampTex.height)},
+                           {center.x, center.y, drawnSize, drawnSize},
+                           {drawnSize * 0.5f, drawnSize * 0.5f},
+                           paper.angle - 4.0f, Fade(WHITE, alpha));
+        } else {
+            const char* label = passed ? "PASSED" : "TRY AGAIN";
+            const Color c = passed ? Color{43, 110, 72, 230} : Color{161, 53, 46, 230};
+            const Vector2 center = PaperPoint(paper, 331, 443);
+            const float size = 32.0f * scale;
+            const Vector2 ts = MeasureTextEx(app.BoldFont(), label, size, scale);
+            RoundedOutline(center, 185 * scale, 75 * scale, 8 * scale, -12, 3 * scale, c);
+            RoundedOutline(center, 173 * scale, 63 * scale, 4 * scale, -12, 1.3f * scale, c);
+            DrawTextPro(app.BoldFont(), label, RotatedOffset(center, {0, -5 * scale}, -12),
+                        {ts.x * 0.5f, ts.y * 0.5f}, -12, size, scale, c);
+        }
     }
 
-    PaperText(app, paper, "PASS STANDARD", 263, 503, 13, {112, 106, 90, 255}, true);
-    PaperText(app, paper, (FormatGroupedNumber(s.PassScore()) + " POINTS").c_str(), 267, 522, 16, colors::kInk, true);
+    PaperText(app, paper, "PASS STANDARD", 263, 511, 13, {112, 106, 90, 255}, true);
+    PaperText(app, paper, (FormatGroupedNumber(s.PassScore()) + " POINTS").c_str(), 267, 529, 16, colors::kInk, true);
+}
+
+void DrawVerticalSpinningMedallion(const Texture2D& tex, Vector2 center, float size, float angleRad) {
+    const float half = size * 0.5f;
+    const float cosA = std::cos(angleRad);
+    const float sinA = std::sin(angleRad);
+    const float scaleX = std::abs(cosA);
+    const float drawnW = size * scaleX;
+    const float radiusX = half * scaleX;
+    const float faceDir = (cosA >= 0.0f) ? 1.0f : -1.0f;
+    const float faceOffsetX = faceDir * 2.6f * sinA;
+    const float backOffsetX = -faceOffsetX;
+
+    DrawEllipse(static_cast<int>(std::lround(center.x + 3.0f)),
+                static_cast<int>(std::lround(center.y + 5.0f)),
+                std::max(radiusX + 3.0f, 4.0f), half, Fade(BLACK, 0.42f));
+
+    // Solid metallic gold rim giving real coin depth when turning edge-on
+    constexpr int kRimSteps = 6;
+    for (int i = 0; i <= kRimSteps; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(kRimSteps);
+        const float ox = Lerp(backOffsetX, faceOffsetX, t);
+        const Color rimColor = (i == kRimSteps) ? Fade(colors::kGold, 0.72f)
+                                                : Color{176, 136, 42, 255};
+        DrawEllipse(static_cast<int>(std::lround(center.x + ox)),
+                    static_cast<int>(std::lround(center.y)),
+                    std::max(radiusX + 1.6f, 2.2f), half + 1.4f, rimColor);
+    }
+
+    if (drawnW >= 1.0f) {
+        const unsigned char shade = static_cast<unsigned char>(185.0f + 70.0f * scaleX);
+        const Color tint{shade, shade, shade, 255};
+        DrawTexturePro(tex,
+                       {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)},
+                       {center.x + faceOffsetX, center.y, drawnW, size},
+                       {drawnW * 0.5f, half}, 0.0f, tint);
+    }
 }
 }  // namespace
 
 void DrawEndClipboard(const App& app) {
     const float elapsed = app.ClipboardElapsed();
-    const float boardY = Lerp(static_cast<float>(kScreenHeight) + 50.0f, 45.0f, UiEaseOutBack(elapsed / 0.5f));
-    const Paper target{{390, boardY + 315}, 420, 560, -2};
-    const Paper scorecard{{860, boardY + 315}, 440, 560, 1};
+    const float boardY = Lerp(static_cast<float>(kScreenHeight) + 50.0f, 58.0f, UiEaseOutBack(elapsed / 0.5f));
+    const Paper target{{390, boardY + 302}, 420, 560, -2};
+    const Paper scorecard{{860, boardY + 302}, 440, 560, 1};
 
     Vector2 shakeOffset{0.0f, 0.0f};
     if (elapsed >= 3.6f && elapsed <= 3.85f) {
@@ -329,25 +380,31 @@ void DrawEndClipboard(const App& app) {
     EndMode2D();
     BeginMode2D(app.MakeCamera(shakeOffset));
     DrawDesk();
-    UiCentered(app, "Instructor Aneeq's Evaluation Clipboard", 640, 8, 23, {214, 197, 164, 255}, true);
     DrawBoard(boardY);
     if (elapsed >= 0.5f) DrawTargetSheet(app, target);
     if (elapsed >= 2.0f) DrawScorecard(app, scorecard);
     EndMode2D();
     BeginMode2D(app.MakeCamera());
 
+    const char* headerTitle = "Instructor Aneeq's Evaluation Clipboard";
+    constexpr float kHeaderSize = 23.0f;
+    const float headerW = MeasureTextEx(app.BoldFont(), headerTitle, kHeaderSize, 0.6f).x;
+    const Rectangle headerPill{640.0f - headerW * 0.5f - 22.0f, 4.0f, headerW + 44.0f, 30.0f};
+    DrawRectangleRounded(headerPill, 0.45f, 12, Fade(Color{18, 12, 10, 255}, 0.72f));
+    DrawRectangleRoundedLinesEx(headerPill, 0.45f, 12, 1.0f, Fade(colors::kGold, 0.38f));
+    UiCentered(app, headerTitle, 641.0f, 8.5f, kHeaderSize, Fade(BLACK, 0.65f), true);
+    UiCentered(app, headerTitle, 640.0f, 7.5f, kHeaderSize, {246, 232, 194, 255}, true);
+
+    constexpr float kCornerSize = 106.0f;
+    const float medallionAngleRad = app.Elapsed() * 1.25f;
     if (app.HasClubLogoTexture()) {
-        const Texture2D& logo = app.ClubLogoTexture();
-        constexpr float kCornerSize = 106.0f;
-        const Vector2 cornerCenter{70.0f, 76.0f};
-        const float spinDeg = std::fmod(app.Elapsed() * 14.0f, 360.0f);
-        DrawCircleV({cornerCenter.x + 3.0f, cornerCenter.y + 5.0f}, kCornerSize * 0.5f, Fade(BLACK, 0.45f));
-        DrawRing(cornerCenter, kCornerSize * 0.5f - 0.5f, kCornerSize * 0.5f + 1.8f,
-                 0.0f, 360.0f, 72, Fade(colors::kGold, 0.50f));
-        DrawTexturePro(logo,
-                       {0.0f, 0.0f, static_cast<float>(logo.width), static_cast<float>(logo.height)},
-                       {cornerCenter.x, cornerCenter.y, kCornerSize, kCornerSize},
-                       {kCornerSize * 0.5f, kCornerSize * 0.5f}, spinDeg, WHITE);
+        DrawVerticalSpinningMedallion(app.ClubLogoTexture(), {70.0f, 76.0f}, kCornerSize, medallionAngleRad);
+    }
+    if (app.HasUnitBadgeTexture()) {
+        DrawVerticalSpinningMedallion(app.UnitBadgeTexture(), {70.0f, 200.0f}, kCornerSize, medallionAngleRad);
+    }
+    if (app.HasForceBadgeTexture()) {
+        DrawVerticalSpinningMedallion(app.ForceBadgeTexture(), {70.0f, 324.0f}, kCornerSize, medallionAngleRad);
     }
 
     if (elapsed >= 2.0f) {

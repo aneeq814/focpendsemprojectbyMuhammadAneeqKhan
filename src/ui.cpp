@@ -369,9 +369,24 @@ void UiInstructorBanner(const App& app, Rectangle rect, const char* roleTag,
     DrawRectangleRounded({rect.x + 2.0f, rect.y + 8.0f, 3.5f, rect.height - 16.0f},
                          0.5f, 6, accent);
 
-    const float avatarRadius = std::clamp(rect.height * 0.37f, 18.0f, 26.0f);
+    const float avatarRadius = std::clamp(rect.height * 0.40f, 20.0f, 30.0f);
     const Vector2 avatarCenter{rect.x + 14.0f + avatarRadius, rect.y + rect.height * 0.5f};
-    UiInstructorAvatar(avatarCenter, avatarRadius, mood, app.Elapsed(), speaking);
+    if (app.HasInstructorAvatarTexture()) {
+        if (speaking) {
+            const float pulse = 0.18f + 0.10f * std::sin(app.Elapsed() * 9.0f);
+            DrawCircleV(avatarCenter, avatarRadius + 3.5f, Fade(accent, pulse));
+        }
+        const Texture2D& avatar = app.InstructorAvatarTexture();
+        const float diameter = avatarRadius * 2.0f;
+        DrawCircleV({avatarCenter.x + 1.5f, avatarCenter.y + 2.5f}, avatarRadius, Fade(BLACK, 0.35f));
+        DrawTexturePro(avatar,
+                       {0.0f, 0.0f, static_cast<float>(avatar.width), static_cast<float>(avatar.height)},
+                       {avatarCenter.x, avatarCenter.y, diameter, diameter},
+                       {avatarRadius, avatarRadius}, 0.0f, WHITE);
+        DrawRing(avatarCenter, avatarRadius - 1.6f, avatarRadius + 0.6f, 0.0f, 360.0f, 64, accent);
+    } else {
+        UiInstructorAvatar(avatarCenter, avatarRadius, mood, app.Elapsed(), speaking);
+    }
 
     const float textX = avatarCenter.x + avatarRadius + 14.0f;
     const float textW = rect.x + rect.width - textX - 14.0f;

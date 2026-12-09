@@ -117,8 +117,20 @@ public:
     [[nodiscard]] const Font& BoldFont() const noexcept { return bold_; }
     [[nodiscard]] const Texture2D& InstructorTexture() const noexcept { return instructorTex_; }
     [[nodiscard]] bool HasInstructorTexture() const noexcept { return hasInstructorTex_; }
+    [[nodiscard]] const Texture2D& InstructorAvatarTexture() const noexcept { return instructorAvatarTex_; }
+    [[nodiscard]] bool HasInstructorAvatarTexture() const noexcept { return hasInstructorAvatarTex_; }
     [[nodiscard]] const Texture2D& ClubLogoTexture() const noexcept { return clubLogoTex_; }
     [[nodiscard]] bool HasClubLogoTexture() const noexcept { return hasClubLogoTex_; }
+    [[nodiscard]] const Texture2D& AneeqLogoTexture() const noexcept { return aneeqLogoTex_; }
+    [[nodiscard]] bool HasAneeqLogoTexture() const noexcept { return hasAneeqLogoTex_; }
+    [[nodiscard]] const Texture2D& UnitBadgeTexture() const noexcept { return unitBadgeTex_; }
+    [[nodiscard]] bool HasUnitBadgeTexture() const noexcept { return hasUnitBadgeTex_; }
+    [[nodiscard]] const Texture2D& ForceBadgeTexture() const noexcept { return forceBadgeTex_; }
+    [[nodiscard]] bool HasForceBadgeTexture() const noexcept { return hasForceBadgeTex_; }
+    [[nodiscard]] const Texture2D& StampPassedTexture() const noexcept { return stampPassedTex_; }
+    [[nodiscard]] bool HasStampPassedTexture() const noexcept { return hasStampPassedTex_; }
+    [[nodiscard]] const Texture2D& StampTryAgainTexture() const noexcept { return stampTryAgainTex_; }
+    [[nodiscard]] bool HasStampTryAgainTexture() const noexcept { return hasStampTryAgainTex_; }
     [[nodiscard]] const Texture2D& SettingsIconTexture() const noexcept { return settingsIconTex_; }
     [[nodiscard]] bool HasSettingsIconTexture() const noexcept { return hasSettingsIconTex_; }
     [[nodiscard]] const Texture2D& MenuVideoTexture() const noexcept { return menuVideoTex_; }
@@ -180,8 +192,20 @@ private:
     bool ownsBold_ = false;
     Texture2D instructorTex_{};
     bool hasInstructorTex_ = false;
+    Texture2D instructorAvatarTex_{};
+    bool hasInstructorAvatarTex_ = false;
     Texture2D clubLogoTex_{};
     bool hasClubLogoTex_ = false;
+    Texture2D aneeqLogoTex_{};
+    bool hasAneeqLogoTex_ = false;
+    Texture2D unitBadgeTex_{};
+    bool hasUnitBadgeTex_ = false;
+    Texture2D forceBadgeTex_{};
+    bool hasForceBadgeTex_ = false;
+    Texture2D stampPassedTex_{};
+    bool hasStampPassedTex_ = false;
+    Texture2D stampTryAgainTex_{};
+    bool hasStampTryAgainTex_ = false;
     Texture2D settingsIconTex_{};
     bool hasSettingsIconTex_ = false;
     VideoBackground menuVideo_;
