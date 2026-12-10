@@ -27,6 +27,33 @@ int main() {
     CHECK(CalculateRingScore(50.0f, 50.0f) == 1);
     CHECK(CalculateRingScore(50.01f, 50.0f) == 0);
     CHECK(CalculatePoints(5, true, 2.5f) == 38);
+    CHECK(CalculatePoints(5, false, 1.0f, true) == 10);
+    CHECK(CalculatePoints(5, true, 2.5f, true) == 75);
+
+    // 1b. Headshot zone geometry & impact scoring
+    {
+        Session hs;
+        hs.Start(DrillMode::Evaluation, kGuns[0], 7u);  // P9 Sidearm (1.0x)
+        Target& t = hs.TargetsMut()[0];
+        t = Target{};
+        t.active = true;
+        t.isBonus = false;
+        t.x = 640.0f;
+        t.y = 360.0f;
+        t.radius = 50.0f;
+        t.maxLifetime = 4.5f;
+        t.timeRemaining = 4.0f;
+        const float headRedDotY = t.y - 1.578f * t.radius;
+        CHECK(IsInsideHeadshotZone(t, t.x, headRedDotY));
+        CHECK(IsInsideTargetHitbox(t, t.x, headRedDotY));
+        CHECK(!IsInsideHeadshotZone(t, t.x + 25.0f, headRedDotY));
+        CHECK(!IsInsideHeadshotZone(t, t.x, t.y));
+        CHECK(hs.RecordImpact(kGuns[0], t.x, headRedDotY));
+        CHECK(hs.Hits() == 1);
+        CHECK(hs.Headshots() == 1);
+        CHECK(hs.TotalPoints() == 10);
+        CHECK(!hs.Shots().empty() && hs.Shots().back().isHeadshot);
+    }
 
     // 2. Magazine, reload, and recoil
     Session s;

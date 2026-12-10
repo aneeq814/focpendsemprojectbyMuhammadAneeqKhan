@@ -103,10 +103,19 @@ void DrawBoard(float y) {
     DrawRectangleRounded({617, y - 15, 46, 8}, 0.5f, 8, {43, 38, 31, 255});
 }
 
-Vector2 ShotOnPaper(const ShotRecord& shot) {
+constexpr float kSheetSilhouetteTopY = 102.0f;
+constexpr float kSheetSilhouetteH = 332.0f;
+constexpr float kSheetAnchorY = 0.649f;
+constexpr float kSheetHeightScale = 2.85f;
+constexpr float kSheetBullseyeY = kSheetSilhouetteTopY + kSheetSilhouetteH * kSheetAnchorY;
+constexpr float kSheetShotRadius = kSheetSilhouetteH / kSheetHeightScale;
+
+Vector2 ShotOnPaper(const ShotRecord& shot, bool useSilhouette) {
     const float radius = shot.referenceRadius > 0.0f ? shot.referenceRadius : 1.0f;
-    return {std::clamp(210.0f + shot.relX / radius * 148.0f, 24.0f, 396.0f),
-            std::clamp(268.0f + shot.relY / radius * 148.0f, 98.0f, 438.0f)};
+    const float centerY = useSilhouette ? kSheetBullseyeY : 268.0f;
+    const float scale = useSilhouette ? kSheetShotRadius : 148.0f;
+    return {std::clamp(210.0f + shot.relX / radius * scale, 24.0f, 396.0f),
+            std::clamp(centerY + shot.relY / radius * scale, 98.0f, 438.0f)};
 }
 
 std::size_t VisibleHoles(const App& app, float& interval) {
@@ -132,33 +141,50 @@ void DrawTargetSheet(const App& app, Paper paper) {
     PaperLine(paper, 26, 76, 394, 76, 1.0f, {185, 176, 154, 255});
     std::snprintf(buffer, sizeof(buffer), "IMPACTS  %zu / %d", shown, app.CurrentSession().ShotsFired());
     PaperText(app, paper, buffer, 26, 83, 13, {110, 105, 91, 255}, false);
-    UiFiveRings(app, PaperPoint(paper, 210, 268), 148, true);
+    const bool useSilhouette = app.HasTargetTexture();
+    if (useSilhouette) {
+        const Texture2D& tex = app.TargetTexture();
+        const float aspect = static_cast<float>(tex.width) / std::max(1.0f, static_cast<float>(tex.height));
+        const float spriteW = kSheetSilhouetteH * aspect;
+        const Vector2 center = PaperPoint(paper, 210.0f, kSheetSilhouetteTopY + kSheetSilhouetteH * 0.5f);
+        DrawTexturePro(tex,
+                       {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)},
+                       {center.x, center.y, spriteW, kSheetSilhouetteH},
+                       {spriteW * 0.5f, kSheetSilhouetteH * 0.5f},
+                       paper.angle, WHITE);
+    } else {
+        UiFiveRings(app, PaperPoint(paper, 210, 268), 148, true);
+    }
 
     for (std::size_t i = 0; i < shown; ++i) {
-        const Vector2 p = PaperPoint(paper, ShotOnPaper(shots[i]).x, ShotOnPaper(shots[i]).y);
+        const Vector2 shotPt = ShotOnPaper(shots[i], useSilhouette);
+        const Vector2 p = PaperPoint(paper, shotPt.x, shotPt.y);
         const float age = app.ClipboardElapsed() - 0.5f - static_cast<float>(i + 1) * interval;
         const float scale = 0.65f + 0.35f * std::clamp(age / 0.09f, 0.0f, 1.0f);
-        DrawCircleV(p, 5.2f * scale, {186, 176, 148, 255});
-        DrawCircleV(p, 3.6f * scale, {43, 41, 35, 255});
+        DrawCircleV(p, 5.2f * scale, useSilhouette ? Color{220, 212, 188, 255} : Color{186, 176, 148, 255});
+        DrawCircleV(p, 3.6f * scale, useSilhouette ? Color{24, 24, 22, 255} : Color{43, 41, 35, 255});
     }
 
     if (app.ClipboardElapsed() >= 2.8f && shown > 0) {
         Vector2 mean{0.0f, 0.0f};
         for (std::size_t i = 0; i < shown; ++i) {
-            const Vector2 pt = ShotOnPaper(shots[i]);
+            const Vector2 pt = ShotOnPaper(shots[i], useSilhouette);
             mean.x += pt.x / static_cast<float>(shown);
             mean.y += pt.y / static_cast<float>(shown);
         }
         double sqDist = 0.0;
         for (std::size_t i = 0; i < shown; ++i) {
-            const Vector2 pt = ShotOnPaper(shots[i]);
+            const Vector2 pt = ShotOnPaper(shots[i], useSilhouette);
             sqDist += static_cast<double>((pt.x - mean.x) * (pt.x - mean.x) + (pt.y - mean.y) * (pt.y - mean.y));
         }
         float radius = std::max(12.0f, static_cast<float>(std::sqrt(sqDist / static_cast<double>(shown))) * 2.0f);
         radius = std::min(radius, std::min(mean.x - 14.0f, paper.width - 14.0f - mean.x));
         radius = std::min(radius, std::min(mean.y - 83.0f, 447.0f - mean.y));
-        UiDashedCircle(PaperPoint(paper, mean.x, mean.y), std::max(radius, 8.0f), 1.4f, {77, 105, 96, 230});
-        UiArrow(PaperPoint(paper, 210, 268), PaperPoint(paper, mean.x, mean.y), 1.8f, {73, 99, 91, 255});
+        const Color groupColor = useSilhouette ? Color{102, 184, 158, 240} : Color{77, 105, 96, 230};
+        const Color arrowColor = useSilhouette ? Color{102, 184, 158, 255} : Color{73, 99, 91, 255};
+        UiDashedCircle(PaperPoint(paper, mean.x, mean.y), std::max(radius, 8.0f), 1.4f, groupColor);
+        UiArrow(PaperPoint(paper, 210.0f, useSilhouette ? kSheetBullseyeY : 268.0f),
+                PaperPoint(paper, mean.x, mean.y), 1.8f, arrowColor);
         PaperText(app, paper, "DASHED GROUP / MEAN IMPACT", 26, 450, 13, {73, 99, 91, 255}, false);
     }
 
@@ -169,12 +195,18 @@ void DrawTargetSheet(const App& app, Paper paper) {
             PaperText(app, paper, "No scored hits in this session.", 26, 507, 16, colors::kInk, false);
         } else {
             const ShotRecord& best = shots[*bestIdx];
-            const Vector2 p = PaperPoint(paper, ShotOnPaper(best).x, ShotOnPaper(best).y);
+            const Vector2 bestPt = ShotOnPaper(best, useSilhouette);
+            const Vector2 p = PaperPoint(paper, bestPt.x, bestPt.y);
             DrawRing(p, 11.4f, 12.6f, 0, 360, 64, colors::kPencil);
             UiArrow(PaperPoint(paper, 250, 476), {p.x + 10.0f, p.y + 9.0f}, 1.1f, Fade(colors::kPencil, 0.8f));
             PaperText(app, paper, "BEST SHOT", 26, 480, 20, colors::kPencil, true);
-            std::snprintf(buffer, sizeof(buffer), "+%d pts / ring %d%s / %.2f s",
-                          best.points, best.ringScore, best.isBonus ? " x3" : "", best.reactionTime);
+            if (best.isHeadshot) {
+                std::snprintf(buffer, sizeof(buffer), "+%d pts / HEADSHOT%s / %.2f s",
+                              best.points, best.isBonus ? " x3" : "", best.reactionTime);
+            } else {
+                std::snprintf(buffer, sizeof(buffer), "+%d pts / ring %d%s / %.2f s",
+                              best.points, best.ringScore, best.isBonus ? " x3" : "", best.reactionTime);
+            }
             PaperText(app, paper, buffer, 26, 507, 17, colors::kInk, false);
         }
     }

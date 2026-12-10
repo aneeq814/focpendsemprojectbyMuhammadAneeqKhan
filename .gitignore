@@ -1,4 +1,6 @@
 build*/
+out/
+.vs/
 smoke-output/
 *.zip
 .DS_Store

@@ -53,6 +53,7 @@ private:
     int consecutiveMisses_ = 0;
     int prevActiveBonuses_ = 0;
     int bullseyeLineIdx_ = 0;
+    int headshotLineIdx_ = 0;
     bool announcedFirstHit_ = false;
     bool announcedPass_ = false;
     bool announcedHalfway_ = false;

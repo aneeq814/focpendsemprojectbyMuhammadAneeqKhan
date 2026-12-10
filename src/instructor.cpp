@@ -24,6 +24,7 @@ void InstructorCoach::ResetForSession(const std::string& traineeName, DrillMode 
     consecutiveMisses_ = 0;
     prevActiveBonuses_ = 0;
     bullseyeLineIdx_ = 0;
+    headshotLineIdx_ = 0;
     announcedFirstHit_ = false;
     announcedPass_ = false;
     announcedHalfway_ = false;
@@ -165,6 +166,18 @@ void InstructorCoach::OnShotFired(const TriggerOutcome& outcome, const Session& 
             Say(std::to_string(session.CurrentStreak()) + " hits in a row, " + name +
                 "! +" + std::to_string(outcome.streakBonusAwarded) + " streak bonus - textbook rhythm!",
                 InstructorMood::Excited, 2.8f, true);
+            return;
+        }
+        if (outcome.hitHeadshot) {
+            static constexpr const char* kHeadshotLines[3] = {
+                "Clean headshot! Double bullseye points!",
+                "Right on the head marker - clinical marksmanship!",
+                "Headshot confirmed! Keep that sight picture locked."
+            };
+            const char* line = kHeadshotLines[headshotLineIdx_ % 3];
+            ++headshotLineIdx_;
+            Say(std::string(line) + " (+" + std::to_string(outcome.pointsEarned) + " pts)",
+                InstructorMood::Excited, 2.5f, false);
             return;
         }
         if (outcome.hitBonus) {

@@ -34,6 +34,7 @@ struct Input {
     bool toggleSfx = false;
     bool pause = false;
     bool toggleFullscreen = false;
+    bool fullscreenKey = false;
     int numberKey = -1;
     std::vector<int> characters;
 };
@@ -74,7 +75,13 @@ public:
     static Rectangle SettingsToggleRect(int index);
     static Rectangle SettingsResetRect();
     static Rectangle SettingsDoneRect();
+    static constexpr int kTermsFocusSelectAll = static_cast<int>(kTermCount);
+    static constexpr int kTermsFocusName = kTermsFocusSelectAll + 1;
+    static constexpr int kTermsFocusProceed = kTermsFocusName + 1;
+    static constexpr int kTermsFocusCount = kTermsFocusProceed + 1;
+
     static Rectangle TermsRowRect(int index);
+    static Rectangle TermsSelectAllRect();
     static Rectangle TermsMusicToggleRect();
     static Rectangle TermsSfxToggleRect();
     static Rectangle NameInputRect();
@@ -137,6 +144,8 @@ public:
     [[nodiscard]] bool HasMenuVideoTexture() const noexcept { return hasMenuVideoTex_; }
     [[nodiscard]] const Texture2D& GunVaultBgTexture() const noexcept { return gunVaultBgTex_; }
     [[nodiscard]] bool HasGunVaultBgTexture() const noexcept { return hasGunVaultBgTex_; }
+    [[nodiscard]] const Texture2D& TargetTexture() const noexcept { return targetTex_; }
+    [[nodiscard]] bool HasTargetTexture() const noexcept { return hasTargetTex_; }
     [[nodiscard]] const Texture2D* GunTexture(int index) const noexcept;
 
 private:
@@ -164,11 +173,10 @@ private:
 
     std::array<bool, kTermCount> termsChecked_{};
     std::string playerName_;
-    std::string lastSavedName_;
 
     int selectedGunIndex_ = 0;
     int menuFocus_ = 0;
-    int termsFocus_ = 5;
+    int termsFocus_ = kTermsFocusName;
     bool triggerArmed_ = false;
 
     float elapsed_ = 0.0f;
@@ -213,6 +221,8 @@ private:
     bool hasMenuVideoTex_ = false;
     Texture2D gunVaultBgTex_{};
     bool hasGunVaultBgTex_ = false;
+    Texture2D targetTex_{};
+    bool hasTargetTex_ = false;
     std::array<Texture2D, kGunCount> gunTextures_{};
     std::array<bool, kGunCount> hasGunTexture_{};
     bool initialized_ = false;

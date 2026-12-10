@@ -87,12 +87,13 @@ Rectangle App::SettingsToggleRect(int index) {
 Rectangle App::SettingsResetRect() { return {364.0f, 548.0f, 210.0f, 46.0f}; }
 Rectangle App::SettingsDoneRect() { return {604.0f, 548.0f, 312.0f, 46.0f}; }
 Rectangle App::TermsRowRect(int index) {
-    return {132.0f, 112.0f + 79.0f * static_cast<float>(index), 1016.0f, 69.0f};
+    return {132.0f, 110.0f + 77.0f * static_cast<float>(index), 1016.0f, 69.0f};
 }
-Rectangle App::TermsMusicToggleRect() { return {796.0f, 624.0f, 174.0f, 30.0f}; }
-Rectangle App::TermsSfxToggleRect() { return {980.0f, 624.0f, 150.0f, 30.0f}; }
-Rectangle App::NameInputRect() { return {140.0f, 536.0f, 620.0f, 76.0f}; }
-Rectangle App::ProceedButtonRect() { return {800.0f, 540.0f, 330.0f, 68.0f}; }
+Rectangle App::TermsSelectAllRect() { return {958.0f, 497.0f, 190.0f, 36.0f}; }
+Rectangle App::TermsMusicToggleRect() { return {796.0f, 634.0f, 174.0f, 30.0f}; }
+Rectangle App::TermsSfxToggleRect() { return {980.0f, 634.0f, 150.0f, 30.0f}; }
+Rectangle App::NameInputRect() { return {140.0f, 544.0f, 620.0f, 76.0f}; }
+Rectangle App::ProceedButtonRect() { return {800.0f, 548.0f, 330.0f, 68.0f}; }
 Rectangle App::VaultModePillRect(int index) {
     return {26.0f + static_cast<float>(index) * 176.0f, 16.0f, 168.0f, 32.0f};
 }
@@ -136,7 +137,8 @@ bool App::FindAsset(const std::string& relativePath, std::string& outPath) {
 void App::Init(bool noAudio, const std::string& musicOverride) {
     Shutdown();
     state_ = GameState::MainMenu;
-    termsFocus_ = 5;
+    playerName_.clear();
+    termsFocus_ = kTermsFocusName;
     nextSeed_ = static_cast<std::uint32_t>(std::time(nullptr));
     font_ = LoadUiFont("fonts/BarlowSemiCondensed-Regular.ttf", ownsFont_);
     bold_ = LoadUiFont("fonts/BarlowSemiCondensed-SemiBold.ttf", ownsBold_);
@@ -272,6 +274,17 @@ void App::Init(bool noAudio, const std::string& musicOverride) {
         }
     }
 
+    std::string targetPath;
+    if (FindAsset("target_sprite.png", targetPath)) {
+        Texture2D tex = LoadTexture(targetPath.c_str());
+        if (tex.id != 0) {
+            GenTextureMipmaps(&tex);
+            SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+            targetTex_ = tex;
+            hasTargetTex_ = true;
+        }
+    }
+
     std::string menuVideoPath;
     if (FindAsset("menu_bg.mp4", menuVideoPath) && menuVideo_.Open(menuVideoPath) &&
         menuVideo_.FrameRgba() != nullptr) {
@@ -295,7 +308,8 @@ void App::Init(bool noAudio, const std::string& musicOverride) {
     float savedMusicVol = 0.65f;
     float savedSfxVol = 1.0f;
     bool savedInfiniteAmmo = false;
-    history_.LoadFromFile(savePath_, lastSavedName_, savedMuted, savedSfx,
+    std::string ignoredSavedName;
+    history_.LoadFromFile(savePath_, ignoredSavedName, savedMuted, savedSfx,
                           &savedMasterVol, &savedMusicVol, &savedSfxVol, &savedInfiniteAmmo);
     infiniteAmmoPref_ = savedInfiniteAmmo;
 
@@ -327,6 +341,7 @@ void App::Shutdown() {
     if (hasStampTryAgainTex_) { UnloadTexture(stampTryAgainTex_); hasStampTryAgainTex_ = false; stampTryAgainTex_ = {}; }
     if (hasSettingsIconTex_) { UnloadTexture(settingsIconTex_); hasSettingsIconTex_ = false; settingsIconTex_ = {}; }
     if (hasGunVaultBgTex_) { UnloadTexture(gunVaultBgTex_); hasGunVaultBgTex_ = false; gunVaultBgTex_ = {}; }
+    if (hasTargetTex_) { UnloadTexture(targetTex_); hasTargetTex_ = false; targetTex_ = {}; }
     if (hasMenuVideoTex_) { UnloadTexture(menuVideoTex_); hasMenuVideoTex_ = false; menuVideoTex_ = {}; }
     menuVideo_.Close();
     for (std::size_t i = 0; i < kGunCount; ++i) {
@@ -346,8 +361,7 @@ const Texture2D* App::GunTexture(int index) const noexcept {
 }
 
 void App::SaveProgress() const {
-    const std::string& name = HasPlayerName(playerName_) ? playerName_ : lastSavedName_;
-    history_.SaveToFile(savePath_, name, audio_.IsMusicMuted(), audio_.IsSfxEnabled(),
+    history_.SaveToFile(savePath_, "", audio_.IsMusicMuted(), audio_.IsSfxEnabled(),
                         audio_.MasterVolume(), audio_.MusicVolume(), audio_.SfxVolume(),
                         infiniteAmmoPref_);
 }
@@ -380,6 +394,7 @@ Input App::PollInput(Rectangle viewport) const {
     input.pause = IsKeyPressed(KEY_P);
     input.toggleFullscreen = IsKeyPressed(KEY_F11) ||
                              ((IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT)) && IsKeyPressed(KEY_ENTER));
+    input.fullscreenKey = IsKeyPressed(KEY_F);
     for (int k = 0; k < 6; ++k) {
         if (IsKeyPressed(KEY_ONE + k)) input.numberKey = k;
     }
@@ -442,8 +457,7 @@ void App::StartSession() {
     session_.SetInfiniteAmmo(infiniteAmmoPref_);
     session_.Start(selectedDrill_, SelectedGun(), nextSeed_);
     vfx_.Clear();
-    const std::string& activeName = HasPlayerName(playerName_) ? playerName_ : lastSavedName_;
-    instructor_.ResetForSession(activeName, selectedDrill_, SelectedGun());
+    instructor_.ResetForSession(playerName_, selectedDrill_, SelectedGun());
     triggerArmed_ = false;
     displayScore_ = 0.0f;
     paused_ = false;
@@ -462,6 +476,12 @@ void App::CompleteSession() {
 }
 
 void App::UpdateMainMenu(const Input& input) {
+    if (input.fullscreenKey) {
+        ToggleFullscreenMode();
+        audio_.Play(SoundId::UiClick);
+        return;
+    }
+
     if (settingsOpen_) {
         if (!input.held && activeSettingsSlider_ >= 0) {
             activeSettingsSlider_ = -1;
@@ -589,8 +609,8 @@ void App::UpdateMainMenu(const Input& input) {
             isFreePractice_ = false;
             selectedDrill_ = DrillMode::Evaluation;
             termsChecked_.fill(false);
-            playerName_ = lastSavedName_;
-            termsFocus_ = 5;
+            playerName_.clear();
+            termsFocus_ = kTermsFocusName;
             ChangeState(GameState::TermsAndName);
             break;
         case 1: ChangeState(GameState::HowToPlay); break;
@@ -606,7 +626,7 @@ void App::UpdateMainMenu(const Input& input) {
 
 void App::UpdateTerms(const Input& input) {
     if (input.escape) { audio_.Play(SoundId::UiClick); ChangeState(GameState::MainMenu); return; }
-    if (Clicked(input, TermsMusicToggleRect()) || (termsFocus_ != 5 && input.mute)) {
+    if (Clicked(input, TermsMusicToggleRect()) || (termsFocus_ != kTermsFocusName && input.mute)) {
         audio_.ToggleMusicMute();
         audio_.Play(SoundId::UiClick);
         SaveProgress();
@@ -618,7 +638,7 @@ void App::UpdateTerms(const Input& input) {
         SaveProgress();
         return;
     }
-    if (input.tab) { termsFocus_ = (termsFocus_ + 1) % 7; audio_.Play(SoundId::UiHover); }
+    if (input.tab) { termsFocus_ = (termsFocus_ + 1) % kTermsFocusCount; audio_.Play(SoundId::UiHover); }
     for (int i = 0; i < static_cast<int>(kTermCount); ++i) {
         if (Clicked(input, TermsRowRect(i))) {
             termsChecked_[static_cast<std::size_t>(i)] = !termsChecked_[static_cast<std::size_t>(i)];
@@ -626,12 +646,26 @@ void App::UpdateTerms(const Input& input) {
             audio_.Play(SoundId::UiClick);
         }
     }
-    if (Clicked(input, NameInputRect())) termsFocus_ = 5;
+    if (Clicked(input, TermsSelectAllRect())) {
+        const bool selectAll = !AllTermsChecked(termsChecked_);
+        termsChecked_.fill(selectAll);
+        termsFocus_ = (selectAll && !HasPlayerName(playerName_)) ? kTermsFocusName : kTermsFocusSelectAll;
+        audio_.Play(SoundId::UiClick);
+        return;
+    }
+    if (Clicked(input, NameInputRect())) termsFocus_ = kTermsFocusName;
     if (termsFocus_ < static_cast<int>(kTermCount) && input.space) {
         termsChecked_[static_cast<std::size_t>(termsFocus_)] = !termsChecked_[static_cast<std::size_t>(termsFocus_)];
         audio_.Play(SoundId::UiClick);
     }
-    if (termsFocus_ == 5) {
+    if (termsFocus_ == kTermsFocusSelectAll &&
+        (input.space || (input.enter && !AllTermsChecked(termsChecked_)))) {
+        const bool selectAll = !AllTermsChecked(termsChecked_);
+        termsChecked_.fill(selectAll);
+        audio_.Play(SoundId::UiClick);
+        return;
+    }
+    if (termsFocus_ == kTermsFocusName) {
         for (int c : input.characters) {
             if (c >= 32 && c <= 125 && playerName_.size() < kNameMaxLength) {
                 playerName_.push_back(static_cast<char>(c));
@@ -642,7 +676,6 @@ void App::UpdateTerms(const Input& input) {
     if (AllTermsChecked(termsChecked_) && HasPlayerName(playerName_) &&
         (Clicked(input, ProceedButtonRect()) || input.enter)) {
         playerName_ = TrimWhitespace(playerName_);
-        lastSavedName_ = playerName_;
         audio_.Play(SoundId::UiClick);
         ChangeState(GameState::GunVault);
     }
@@ -720,7 +753,7 @@ void App::UpdateRange(const Input& input, float dt) {
         return;
     }
 
-    const std::string& activeName = HasPlayerName(playerName_) ? playerName_ : lastSavedName_;
+    const std::string& activeName = playerName_;
 
     if (isFreePractice_ && input.numberKey >= 0 && input.numberKey < static_cast<int>(kGunCount)) {
         selectedGunIndex_ = input.numberKey;
@@ -775,17 +808,23 @@ void App::UpdateRange(const Input& input, float dt) {
             }
 
             if (out.hitsInShot > 0) {
-                vfx_.TriggerHitmarker(out.hitBullseye, out.hitBonus);
-                vfx_.SpawnHitBurst({out.hitCenterX, out.hitCenterY}, out.hitBullseye, out.hitBonus);
-                if (out.hitBonus) audio_.Play(SoundId::HitBonus);
+                const bool goldHighlight = out.hitBonus || out.hitHeadshot;
+                vfx_.TriggerHitmarker(out.hitBullseye || out.hitHeadshot, goldHighlight);
+                vfx_.SpawnHitBurst({out.hitCenterX, out.hitCenterY}, out.hitBullseye || out.hitHeadshot, goldHighlight);
+                if (out.hitBonus || out.hitHeadshot) audio_.Play(SoundId::HitBonus);
                 else if (out.hitBullseye) audio_.Play(SoundId::HitBullseye);
                 else audio_.Play(SoundId::HitPaper);
 
-                std::string tag = out.hitBonus ? "BONUS x3" : (out.hitBullseye ? "BULLSEYE!" : "");
+                std::string tag;
+                if (out.hitHeadshot && out.hitBonus) tag = "HEADSHOT x3!";
+                else if (out.hitHeadshot) tag = "HEADSHOT! x2";
+                else if (out.hitBonus) tag = "BONUS x3";
+                else if (out.hitBullseye) tag = "BULLSEYE!";
+
                 vfx_.SpawnPopup({out.hitCenterX, out.hitCenterY - 22.0f},
                                 "+" + std::to_string(out.pointsEarned), tag,
-                                out.hitBonus ? colors::kGold : colors::kGreen,
-                                out.hitBonus || out.hitBullseye ? 26.0f : 22.0f);
+                                goldHighlight ? colors::kGold : colors::kGreen,
+                                goldHighlight || out.hitBullseye ? 26.0f : 22.0f);
                 if (out.streakMilestone) {
                     audio_.Play(SoundId::StreakUp);
                     vfx_.SpawnPopup({640.0f, 128.0f},
@@ -843,7 +882,7 @@ void App::Update(const Input& input, float dt) {
     if (!std::isfinite(dt) || dt < 0.0f) dt = 0.0f;
     elapsed_ += dt;
     mouse_ = input.mouse;
-    const bool typingName = (state_ == GameState::TermsAndName && termsFocus_ == 5);
+    const bool typingName = (state_ == GameState::TermsAndName && termsFocus_ == kTermsFocusName);
     if (input.toggleSfx && !typingName) { audio_.ToggleSfx(); SaveProgress(); }
 
     switch (state_) {
@@ -924,7 +963,7 @@ void App::Draw(Rectangle viewport) {
     bool onTarget = false;
     if (inRange) {
         for (const Target& t : session_.Targets()) {
-            if (t.active && !t.isHit && std::hypot(mouse_.x - t.x, mouse_.y - t.y) <= t.radius) {
+            if (t.active && !t.isHit && IsInsideTargetHitbox(t, mouse_.x, mouse_.y)) {
                 onTarget = true;
                 break;
             }

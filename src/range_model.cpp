@@ -111,6 +111,26 @@ bool IsInsideFiringArea(float x, float y) noexcept {
            y < static_cast<float>(kScreenHeight - kBottomBarHeight);
 }
 
+bool IsInsideHeadshotZone(const Target& target, float x, float y) noexcept {
+    if (!std::isfinite(x) || !std::isfinite(y) || target.radius <= 0.0f) {
+        return false;
+    }
+    const float headCenterY = target.y + target.radius * kTargetHeadOffsetYRatio;
+    const float rx = target.radius * kTargetHeadRadiusXRatio;
+    const float ry = target.radius * kTargetHeadRadiusYRatio;
+    const float nx = (x - target.x) / rx;
+    const float ny = (y - headCenterY) / ry;
+    return (nx * nx + ny * ny) <= 1.0f;
+}
+
+bool IsInsideTargetHitbox(const Target& target, float x, float y) noexcept {
+    if (!std::isfinite(x) || !std::isfinite(y) || target.radius <= 0.0f) {
+        return false;
+    }
+    return IsInsideHeadshotZone(target, x, y) ||
+           std::hypot(x - target.x, y - target.y) <= target.radius;
+}
+
 int CalculateRingScore(float distance, float radius) noexcept {
     if (!std::isfinite(distance) || !std::isfinite(radius) ||
         radius <= 0.0f || distance < 0.0f || distance > radius) {
@@ -124,9 +144,10 @@ int CalculateRingScore(float distance, float radius) noexcept {
     return 1;
 }
 
-int CalculatePoints(int ringScore, bool bonus, float multiplier) noexcept {
+int CalculatePoints(int ringScore, bool bonus, float multiplier, bool headshot) noexcept {
     const float points = static_cast<float>(ringScore) *
                          (bonus ? static_cast<float>(kBonusMultiplier) : 1.0f) *
+                         (headshot ? static_cast<float>(kHeadshotMultiplier) : 1.0f) *
                          multiplier;
     return static_cast<int>(std::floor(points + 0.5f));
 }
@@ -196,6 +217,7 @@ void Session::Dispose() {
     hits_ = 0;
     misses_ = 0;
     bullseyes_ = 0;
+    headshots_ = 0;
     bonusHits_ = 0;
     expiredTargets_ = 0;
     totalPoints_ = 0;
@@ -418,27 +440,38 @@ ShotRecord Session::ResolveImpact(const Gun& gun, float x, float y, TriggerOutco
         const float dx = x - target.x;
         const float dy = y - target.y;
         const float distance = std::hypot(dx, dy);
-        if (distance < nearestDistance) {
+        const float headDy = y - (target.y + target.radius * kTargetHeadOffsetYRatio);
+        const float effectiveDist = std::min(distance, std::hypot(dx, headDy));
+        if (effectiveDist < nearestDistance) {
             nearest = &target;
-            nearestDistance = distance;
+            nearestDistance = effectiveDist;
         }
-        if (!target.isHit && distance <= target.radius) {
-            hit = &target;
-            record.ringScore = CalculateRingScore(distance, target.radius);
-            break;
+        if (!target.isHit) {
+            if (IsInsideHeadshotZone(target, x, y)) {
+                hit = &target;
+                record.isHeadshot = true;
+                record.ringScore = 5;
+                break;
+            }
+            if (distance <= target.radius) {
+                hit = &target;
+                record.ringScore = CalculateRingScore(distance, target.radius);
+                break;
+            }
         }
     }
 
     if (hit != nullptr) {
         record.isHit = true;
         record.isBonus = hit->isBonus;
-        record.points = CalculatePoints(record.ringScore, hit->isBonus, gun.scoreMultiplier);
+        record.points = CalculatePoints(record.ringScore, hit->isBonus, gun.scoreMultiplier, record.isHeadshot);
         record.reactionTime = std::max(0.0f, hit->maxLifetime - hit->timeRemaining);
         record.relX = x - hit->x;
         record.relY = y - hit->y;
         record.referenceRadius = hit->radius;
 
         hit->isHit = true;
+        hit->isHeadshot = record.isHeadshot;
         hit->hitDisplayTimer = kHitDisplaySeconds;
         hit->lastPointsEarned = record.points;
         hit->lastRingScore = record.ringScore;
@@ -447,6 +480,7 @@ ShotRecord Session::ResolveImpact(const Gun& gun, float x, float y, TriggerOutco
 
         ++hits_;
         if (record.ringScore == 5) ++bullseyes_;
+        if (record.isHeadshot) ++headshots_;
         if (record.isBonus) ++bonusHits_;
         ++currentStreak_;
         if (currentStreak_ > bestStreak_) {
@@ -483,6 +517,7 @@ ShotRecord Session::ResolveImpact(const Gun& gun, float x, float y, TriggerOutco
             outcome->highestRing = std::max(outcome->highestRing, record.ringScore);
             outcome->hitBonus = outcome->hitBonus || record.isBonus;
             outcome->hitBullseye = outcome->hitBullseye || (record.ringScore == 5);
+            outcome->hitHeadshot = outcome->hitHeadshot || record.isHeadshot;
             outcome->hitCenterX = x;
             outcome->hitCenterY = y;
         }

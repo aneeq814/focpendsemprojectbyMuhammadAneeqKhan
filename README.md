@@ -12,7 +12,7 @@ A desktop **C++20 / raylib 5.5 / CMake** tactical shooting range simulator and v
   - Featured in a framed Main Menu hero portrait (`assets/instructor_aneeq.png`) alongside the rotating **Aneeq's Shooting Club** emblem (`assets/club_logo.png`).
   - Guides the trainee step-by-step across the **Terms & Name** acknowledgment screen, **Armory (Gun Vault)** weapon selection, live **Shooting Range** firing line (reactive callouts for bullseyes, moving gold **BONUS x3** targets, low ammo, reload prompts, recoil control, 5-hit streaks, qualification pass, and 15s/5s warnings), and signs the final **Evaluation Clipboard** with a personalized debrief note.
 - **Native-Resolution Tactical Visuals & Animated Menu Background**
-  - Direct native-resolution rendering with **4× MSAA**, **VSync**, crisp 96px trilinear-mipmapped **Barlow Semi Condensed** typography, and edge-to-edge borderless fullscreen (`F11` or `Alt+Enter`).
+  - Direct native-resolution rendering with **4× MSAA**, **VSync**, crisp 96px trilinear-mipmapped **Barlow Semi Condensed** typography, and edge-to-edge borderless fullscreen (`F` on Main Menu, `F11`, or `Alt+Enter`).
   - Looping 1080p **MP4 video background** on the Main Menu (`assets/menu_bg.mp4`), decoded natively on Windows via **Windows Media Foundation** with zero external DLLs.
   - Overhead spotlight cones, pulley rails, bouncing brass shells, paper/bullseye burst particles, floating score popups, hitmarkers, screen shake, and an interactive **Range Officer's Clipboard** reveal (`Space` or Click to skip) with a rotating club emblem and target seal.
 - **6 Custom Gun Models** (`assets/guns/`)
@@ -30,7 +30,7 @@ A desktop **C++20 / raylib 5.5 / CMake** tactical shooting range simulator and v
   - **Free Practice** — Untimed open bay with live `1–6` weapon switching
 - **Interactive Game Settings Window & Persistent Save**
   - Click the spinning **Settings** gear icon (`assets/settings_icon.png`) in the top-right of the Main Menu to adjust **Master Volume**, **Music Volume**, and **Sound Effects (SFX) Volume** via sliders or `[-]`/`[+]` buttons, toggle **Music**, **SFX**, **Fullscreen/Windowed**, and **Infinite Ammo / Tactical Reload**, or reset defaults.
-  - Automatically saves personal best, run history, trainee name, and audio/gameplay settings to `shooting_range_save.cfg`.
+  - Automatically saves personal best, run history, and audio/gameplay settings to `shooting_range_save.cfg`.
 - **Dual Music Tracks & Procedural Audio Engine**
   - Seamless background music (`assets/menu_theme.mp3`) across the Main Menu, How to Play, Acknowledgment, and Armory screens (with on-screen enable/disable toggles).
   - End-of-session results soundtrack (`assets/gta6_theme.mp3`) on the Evaluation Clipboard.
@@ -77,7 +77,7 @@ ctest --test-dir build -C Release --output-on-failure
 | **1–6** | Browse weapons in Armory / live-switch in Free Practice |
 | **P / Esc** | Pause menu during range session / close Settings or go back |
 | **Enter** | Finish Free Practice / activate focused menu button |
-| **F11 / Alt+Enter** | Toggle native-resolution borderless fullscreen |
+| **F (Main Menu) / F11 / Alt+Enter** | Toggle native-resolution borderless fullscreen |
 | **M** | Mute / unmute music |
 | **V** | Enable / disable synthesized sound effects |
 | **Space / Click (Clipboard)** | Skip straight to the final scorecard reveal |

@@ -31,9 +31,68 @@ void DrawStatBar(const App& app, const char* label, const char* value,
     DrawRectangleRounded({x, y + 18.0f, kBarW * std::clamp(ratio, 0.0f, 1.0f), 10.0f}, 0.5f, 4, color);
 }
 
+void DrawCornerBrackets(Rectangle rect, float length, float thickness, Color color) {
+    const float x1 = rect.x;
+    const float y1 = rect.y;
+    const float x2 = rect.x + rect.width;
+    const float y2 = rect.y + rect.height;
+    DrawLineEx({x1, y1}, {x1 + length, y1}, thickness, color);
+    DrawLineEx({x1, y1}, {x1, y1 + length}, thickness, color);
+    DrawLineEx({x2, y1}, {x2 - length, y1}, thickness, color);
+    DrawLineEx({x2, y1}, {x2, y1 + length}, thickness, color);
+    DrawLineEx({x1, y2}, {x1 + length, y2}, thickness, color);
+    DrawLineEx({x1, y2}, {x1, y2 - length}, thickness, color);
+    DrawLineEx({x2, y2}, {x2 - length, y2}, thickness, color);
+    DrawLineEx({x2, y2}, {x2, y2 - length}, thickness, color);
+}
+
 void DrawRangeTarget(const App& app, const Target& target) {
     const float scale = UiEaseOutBack(target.spawnProgress);
     const float radius = target.radius * scale;
+
+    if (app.HasTargetTexture()) {
+        constexpr float kTargetHeightScale = 2.85f;
+        constexpr float kTargetAnchorX = 0.503f;
+        constexpr float kTargetAnchorY = 0.649f;
+
+        const Texture2D& tex = app.TargetTexture();
+        const float aspect = static_cast<float>(tex.width) / std::max(1.0f, static_cast<float>(tex.height));
+        const float dstH = radius * kTargetHeightScale;
+        const float dstW = dstH * aspect;
+        const Rectangle dst{target.x - dstW * kTargetAnchorX, target.y - dstH * kTargetAnchorY, dstW, dstH};
+        const Rectangle src{0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
+
+        DrawLineEx({target.x, static_cast<float>(kTopBarHeight)}, {target.x, dst.y + 4.0f}, 1.5f, Fade(BLACK, 0.32f));
+        DrawRectangle(static_cast<int>(target.x - 10), static_cast<int>(dst.y - 3), 20, 6, {48, 52, 56, 255});
+
+        DrawTexturePro(tex, src, {dst.x + 4.0f, dst.y + 6.0f, dst.width, dst.height}, {0.0f, 0.0f}, 0.0f,
+                       Fade(BLACK, 0.34f));
+
+        Color tint = WHITE;
+        if (target.isHit) tint = Color{155, 255, 180, 255};
+        else if (target.isBonus) tint = Color{255, 228, 145, 255};
+        DrawTexturePro(tex, src, dst, {0.0f, 0.0f}, 0.0f, tint);
+
+        const float bracketLen = std::clamp(dst.width * 0.22f, 10.0f, 18.0f);
+        if (target.isBonus && !target.isHit) {
+            DrawCornerBrackets({dst.x - 4.0f, dst.y - 4.0f, dst.width + 8.0f, dst.height + 8.0f},
+                               bracketLen, 2.5f, colors::kGold);
+            UiCentered(app, "BONUS x3", target.x, dst.y - 22.0f, 15.0f, colors::kGold, true);
+        }
+        if (target.isHit) {
+            DrawCornerBrackets({dst.x - 4.0f, dst.y - 4.0f, dst.width + 8.0f, dst.height + 8.0f},
+                               bracketLen, 3.0f, target.isHeadshot ? colors::kGold : colors::kGreen);
+            DrawCircleV({target.hitX, target.hitY}, 5.2f, {218, 210, 188, 255});
+            DrawCircleV({target.hitX, target.hitY}, 3.4f, {18, 20, 19, 255});
+        } else {
+            const float ratio = std::clamp(target.timeRemaining / target.maxLifetime, 0.0f, 1.0f);
+            DrawRectangleRec({dst.x, dst.y + dst.height + 5.0f, dst.width, 4.5f}, colors::kInset);
+            DrawRectangleRec({dst.x, dst.y + dst.height + 5.0f, dst.width * ratio, 4.5f},
+                             ratio <= 0.30f ? Color{241, 103, 60, 255} : colors::kGreen);
+        }
+        return;
+    }
+
     const float half = radius + 8.0f;
     const Rectangle paper{target.x - half, target.y - half, half * 2.0f, half * 2.0f};
 
@@ -141,7 +200,7 @@ void DrawMainMenu(const App& app) {
     } else {
         UiText(app, "60-second evaluation  /  1,000 points to pass", 112, 588, 20, colors::kMuted);
     }
-    UiText(app, "F11: Fullscreen  |  Open Settings (top-right) for audio & display", 112, 618, 16, colors::kMuted);
+    UiText(app, "F / F11: Fullscreen  |  Open Settings (top-right) for audio & display", 112, 618, 16, colors::kMuted);
 
     if (app.HasInstructorTexture()) {
         const Texture2D& tex = app.InstructorTexture();
@@ -393,8 +452,8 @@ void DrawHowToPlay(const App& app) {
     const char* body[4] = {
         "Accept the 5 acknowledgments, enter your name, then choose Evaluation (60s), Rapid (60s), Precision (90s), or Free Practice (untimed, 1-6 switches weapons).",
         "Left click fires semi-auto; hold for automatic. Press R or Right-Click to reload (or toggle Infinite Ammo in the Vault). P or Esc opens the Pause menu.",
-        "Five rings score 1-5; the red bullseye scores 5. Hits turn the paper green for 0.8s. Orange circles mark misses, including paper corners outside the rings.",
-        "Points = ring x weapon multiplier x bonus. Every 5 consecutive hits awards a +5 streak bonus. F11 toggles fullscreen; V toggles synthesized sound effects."
+        "Five torso rings score 1-5 (red center = 5), and the head zone scores a 2x HEADSHOT. Hits turn the target green for 0.8s; orange circles mark misses.",
+        "Points = ring x weapon multiplier x bonus (x2 on headshots). Every 5 consecutive hits awards a +5 streak bonus. F (Main Menu) or F11 toggles fullscreen; V toggles SFX."
     };
     DrawSlateBackground(app.Elapsed());
     UiBold(app, "HOW TO PLAY?", 88, 46, 40, colors::kGold);
@@ -406,7 +465,19 @@ void DrawHowToPlay(const App& app) {
         UiBold(app, headings[i], 112, y, 20, colors::kGold);
         UiWrapped(app, body[i], {112, y + 30, 625, 70}, 18, 22, colors::kText);
     }
-    UiFiveRings(app, {990, 291}, 100, true);
+    if (app.HasTargetTexture()) {
+        const Texture2D& tex = app.TargetTexture();
+        const float aspect = static_cast<float>(tex.width) / std::max(1.0f, static_cast<float>(tex.height));
+        constexpr float kPreviewH = 222.0f;
+        const float previewW = kPreviewH * aspect;
+        const Rectangle src{0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
+        const Rectangle dst{990.0f - previewW * 0.5f, 282.0f - kPreviewH * 0.5f, previewW, kPreviewH};
+        DrawTexturePro(tex, src, {dst.x + 4.0f, dst.y + 6.0f, dst.width, dst.height}, {0.0f, 0.0f}, 0.0f,
+                       Fade(BLACK, 0.36f));
+        DrawTexturePro(tex, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
+    } else {
+        UiFiveRings(app, {990, 291}, 100, true);
+    }
     UiCentered(app, "BONUS x3", 990, 408, 24, colors::kGold, true);
     UiWrapped(app, "20% of targets are bonuses: they zigzag, bounce and shrink. Their timer turns orange-red in its final 30%.",
               {812, 447, 355, 83}, 18, 22, colors::kText);
@@ -418,7 +489,8 @@ void DrawHowToPlay(const App& app) {
 }
 
 void DrawTermsAndName(const App& app) {
-    const bool ready = AllTermsChecked(app.TermsChecked()) && HasPlayerName(app.PlayerName());
+    const bool allTermsChecked = AllTermsChecked(app.TermsChecked());
+    const bool ready = allTermsChecked && HasPlayerName(app.PlayerName());
     int accepted = 0;
     char buffer[80];
     const Rectangle nameRect = App::NameInputRect();
@@ -445,21 +517,25 @@ void DrawTermsAndName(const App& app) {
                   17, 19, colors::kMuted);
     }
 
-    UiPanel(nameRect, 0.14f, colors::kPanel, app.TermsFocus() == 5 ? colors::kGold : colors::kBorder, 1.5f);
-    UiText(app, "Enter Trainee Name:", 160, 546, 17, colors::kGold);
-    if (!app.PlayerName().empty()) UiText(app, app.PlayerName().c_str(), 160, 572, 25, colors::kText);
-    else UiText(app, "Your name (up to 24 characters)", 160, 575, 20, Fade(colors::kMuted, 0.65f));
-    if (app.TermsFocus() == 5 && std::fmod(app.Elapsed(), 1.0f) < 0.55f) {
+    std::snprintf(buffer, sizeof(buffer), "%d of %zu acknowledgments accepted", accepted, kTermCount);
+    UiText(app, buffer, 140, 505, 19, allTermsChecked ? colors::kGreen : colors::kMuted);
+    UiButton(app, allTermsChecked ? "DESELECT ALL" : "SELECT ALL",
+             App::TermsSelectAllRect(), true, app.TermsFocus() == App::kTermsFocusSelectAll, !allTermsChecked);
+
+    UiPanel(nameRect, 0.14f, colors::kPanel,
+            app.TermsFocus() == App::kTermsFocusName ? colors::kGold : colors::kBorder, 1.5f);
+    UiText(app, "Enter Trainee Name:", 160, nameRect.y + 10.0f, 17, colors::kGold);
+    if (!app.PlayerName().empty()) UiText(app, app.PlayerName().c_str(), 160, nameRect.y + 36.0f, 25, colors::kText);
+    else UiText(app, "Your name (up to 24 characters)", 160, nameRect.y + 39.0f, 20, Fade(colors::kMuted, 0.65f));
+    if (app.TermsFocus() == App::kTermsFocusName && std::fmod(app.Elapsed(), 1.0f) < 0.55f) {
         const float x = 160.0f + MeasureTextEx(app.RegularFont(), app.PlayerName().c_str(), 25, 0.5f).x;
-        DrawRectangle(static_cast<int>(x) + 2, 576, 2, 22, colors::kGold);
+        DrawRectangle(static_cast<int>(x) + 2, static_cast<int>(nameRect.y) + 40, 2, 22, colors::kGold);
     }
     std::snprintf(buffer, sizeof(buffer), "%zu / 24", app.PlayerName().size());
-    UiText(app, buffer, 690, 547, 16, colors::kMuted);
+    UiText(app, buffer, 690, nameRect.y + 11.0f, 16, colors::kMuted);
 
     UiButton(app, ready ? "PROCEED TO ARMORY >>" : "CHECK ALL & ENTER NAME",
-             App::ProceedButtonRect(), ready, app.TermsFocus() == 6, ready);
-    std::snprintf(buffer, sizeof(buffer), "%d of 5 acknowledgments accepted", accepted);
-    UiText(app, buffer, 140, 630, 19, accepted == static_cast<int>(kTermCount) ? colors::kGreen : colors::kMuted);
+             App::ProceedButtonRect(), ready, app.TermsFocus() == App::kTermsFocusProceed, ready);
 
     const bool musicOn = !app.Audio().IsMusicMuted();
     UiPillButton(app, musicOn ? "MUSIC: ON (M)" : "MUSIC: OFF (M)", App::TermsMusicToggleRect(), musicOn);

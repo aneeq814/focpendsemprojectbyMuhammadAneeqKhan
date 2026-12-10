@@ -27,8 +27,13 @@ inline constexpr float kPrecisionSeconds = 90.0f;
 inline constexpr float kHitDisplaySeconds = 0.8f;
 inline constexpr float kBonusProbability = 0.20f;
 inline constexpr int kBonusMultiplier = 3;
+inline constexpr int kHeadshotMultiplier = 2;
 inline constexpr int kStreakMilestoneStep = 5;
 inline constexpr int kStreakMilestoneBonus = 5;
+
+inline constexpr float kTargetHeadOffsetYRatio = -1.52f;
+inline constexpr float kTargetHeadRadiusXRatio = 0.27f;
+inline constexpr float kTargetHeadRadiusYRatio = 0.35f;
 
 inline constexpr std::size_t kMaxTargets = 32;
 inline constexpr std::size_t kGunCount = 6;
@@ -106,6 +111,7 @@ struct Target {
     float timeRemaining = 4.5f;
     float spawnProgress = 1.0f;
     bool isHit = false;
+    bool isHeadshot = false;
     float hitDisplayTimer = 0.0f;
     int lastPointsEarned = 0;
     int lastRingScore = 0;
@@ -125,6 +131,7 @@ struct ShotRecord {
     float referenceRadius = 0.0f;
     int ringScore = 0;
     bool isBonus = false;
+    bool isHeadshot = false;
 };
 
 struct TriggerOutcome {
@@ -137,6 +144,7 @@ struct TriggerOutcome {
     int highestRing = 0;
     bool hitBonus = false;
     bool hitBullseye = false;
+    bool hitHeadshot = false;
     bool streakMilestone = false;
     int streakBonusAwarded = 0;
     float hitCenterX = 0.0f;
@@ -172,8 +180,10 @@ extern const std::array<std::string_view, kTermCount> kTermsText;
 
 [[nodiscard]] DrillConfig GetDrillConfig(DrillMode mode) noexcept;
 [[nodiscard]] bool IsInsideFiringArea(float x, float y) noexcept;
+[[nodiscard]] bool IsInsideHeadshotZone(const Target& target, float x, float y) noexcept;
+[[nodiscard]] bool IsInsideTargetHitbox(const Target& target, float x, float y) noexcept;
 [[nodiscard]] int CalculateRingScore(float distance, float radius) noexcept;
-[[nodiscard]] int CalculatePoints(int ringScore, bool bonus, float multiplier) noexcept;
+[[nodiscard]] int CalculatePoints(int ringScore, bool bonus, float multiplier, bool headshot = false) noexcept;
 [[nodiscard]] std::string_view DetermineRank(int score, int passScore = kPassScore) noexcept;
 [[nodiscard]] bool HasPlayerName(std::string_view name) noexcept;
 [[nodiscard]] std::string TrimWhitespace(std::string_view text);
@@ -228,6 +238,7 @@ public:
     [[nodiscard]] int Hits() const noexcept { return hits_; }
     [[nodiscard]] int Misses() const noexcept { return misses_; }
     [[nodiscard]] int Bullseyes() const noexcept { return bullseyes_; }
+    [[nodiscard]] int Headshots() const noexcept { return headshots_; }
     [[nodiscard]] int BonusHits() const noexcept { return bonusHits_; }
     [[nodiscard]] int ExpiredTargets() const noexcept { return expiredTargets_; }
     [[nodiscard]] int TotalPoints() const noexcept { return totalPoints_; }
@@ -274,6 +285,7 @@ private:
     int hits_ = 0;
     int misses_ = 0;
     int bullseyes_ = 0;
+    int headshots_ = 0;
     int bonusHits_ = 0;
     int expiredTargets_ = 0;
     int totalPoints_ = 0;
