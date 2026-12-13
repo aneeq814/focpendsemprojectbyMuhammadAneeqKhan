@@ -1,33 +1,27 @@
 #pragma once
 
-#include <cstdint>
-#include <memory>
 #include <string>
 
 namespace sr {
+
+struct VideoBgImpl;
 
 class VideoBackground {
 public:
     VideoBackground();
     ~VideoBackground();
 
-    VideoBackground(const VideoBackground&) = delete;
-    VideoBackground& operator=(const VideoBackground&) = delete;
-
     bool Open(const std::string& path);
     void Close();
-
-    // Advances playback by dt seconds. Returns true when a new RGBA frame was decoded.
     bool Update(float dt);
 
-    [[nodiscard]] bool IsOpen() const noexcept;
-    [[nodiscard]] int Width() const noexcept;
-    [[nodiscard]] int Height() const noexcept;
-    [[nodiscard]] const std::uint8_t* FrameRgba() const noexcept;
+    bool IsOpen() const;
+    int Width() const;
+    int Height() const;
+    const unsigned char* FrameRgba() const;
 
 private:
-    struct Impl;
-    std::unique_ptr<Impl> impl_;
+    VideoBgImpl* impl_;
 };
 
 }  // namespace sr

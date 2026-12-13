@@ -6,58 +6,45 @@
 #include "vfx.hpp"
 #include "video_bg.hpp"
 #include "raylib.h"
-
-#include <array>
-#include <cstdint>
 #include <string>
-#include <vector>
 
 namespace sr {
 
+const int kMaxInputChars = 64;
+
+// Enum-indexed Texture Array replaces 17 repetitive Texture2D/bool fields (Lectures 25 & 36)
+enum TextureId {
+    TEX_INSTRUCTOR = 0, TEX_INSTRUCTOR_AVATAR, TEX_CLUB_LOGO, TEX_ANEEQ_LOGO,
+    TEX_UNIT_BADGE, TEX_FORCE_BADGE, TEX_STAMP_PASSED, TEX_STAMP_TRY_AGAIN,
+    TEX_SETTINGS_ICON, TEX_GUN_VAULT_BG, TEX_TARGET,
+    TEX_GUN_0, TEX_GUN_1, TEX_GUN_2, TEX_GUN_3, TEX_GUN_4, TEX_GUN_5,
+    TEX_COUNT
+};
+
 struct Input {
-    Vector2 mouse{};
-    bool clicked = false;
-    bool held = false;
-    bool rightClicked = false;
-    bool enter = false;
-    bool escape = false;
-    bool left = false;
-    bool right = false;
-    bool up = false;
-    bool down = false;
-    bool tab = false;
-    bool space = false;
-    bool backspace = false;
-    bool retry = false;
-    bool next = false;
-    bool mute = false;
-    bool toggleSfx = false;
-    bool pause = false;
-    bool toggleFullscreen = false;
-    bool fullscreenKey = false;
-    int numberKey = -1;
-    std::vector<int> characters;
+    Vector2 mouse = {};
+    bool clicked = false, held = false, rightClicked = false;
+    bool enter = false, escape = false, left = false, right = false, up = false, down = false;
+    bool tab = false, space = false, backspace = false, retry = false, next = false;
+    bool mute = false, toggleSfx = false, pause = false, toggleFullscreen = false, fullscreenKey = false;
+    int numberKey = -1, characterCount = 0;
+    int characters[kMaxInputChars] = {};
 };
 
 class App {
 public:
-    App();
-    ~App();
-
-    App(const App&) = delete;
-    App& operator=(const App&) = delete;
+    App() = default;
+    ~App() { Shutdown(); }
 
     void Init(bool noAudio, const std::string& musicOverride);
     void Shutdown();
-
     Input PollInput(Rectangle viewport) const;
     void Update(const Input& input, float dt);
     void Draw(Rectangle viewport);
 
-    [[nodiscard]] Camera2D MakeCamera(Vector2 shakeOffset = {0.0f, 0.0f}) const noexcept;
-    void BeginViewportScissor() const noexcept;
-    void BeginLogicalScissor(float x, float y, float width, float height) const noexcept;
-
+    Camera2D MakeCamera(Vector2 shakeOffset = {0.0f, 0.0f}) const;
+    void BeginViewportScissor() const;
+    void BeginLogicalScissor(float x, float y, float width, float height) const;
     void StartSession();
     void CompleteSession();
     void ChangeState(GameState nextState);
@@ -65,168 +52,107 @@ public:
 
     static bool FindAsset(const std::string& relativePath, std::string& outPath);
 
-    static Rectangle MainButtonRect(int index);
-    static Rectangle MainSettingsIconRect();
-    static Rectangle SettingsModalRect();
-    static Rectangle SettingsCloseXRect();
-    static Rectangle SettingsSliderMinusRect(int row);
-    static Rectangle SettingsSliderTrackRect(int row);
-    static Rectangle SettingsSliderPlusRect(int row);
-    static Rectangle SettingsToggleRect(int index);
-    static Rectangle SettingsResetRect();
-    static Rectangle SettingsDoneRect();
-    static constexpr int kTermsFocusSelectAll = static_cast<int>(kTermCount);
-    static constexpr int kTermsFocusName = kTermsFocusSelectAll + 1;
-    static constexpr int kTermsFocusProceed = kTermsFocusName + 1;
-    static constexpr int kTermsFocusCount = kTermsFocusProceed + 1;
+    static const int kTermsFocusSelectAll = kTermCount;
+    static const int kTermsFocusName = kTermsFocusSelectAll + 1;
+    static const int kTermsFocusProceed = kTermsFocusName + 1;
+    static const int kTermsFocusCount = kTermsFocusProceed + 1;
 
-    static Rectangle TermsRowRect(int index);
-    static Rectangle TermsSelectAllRect();
-    static Rectangle TermsMusicToggleRect();
-    static Rectangle TermsSfxToggleRect();
-    static Rectangle NameInputRect();
-    static Rectangle ProceedButtonRect();
-    static Rectangle VaultModePillRect(int index);
-    static Rectangle VaultMusicToggleRect();
-    static Rectangle VaultSfxToggleRect();
-    static Rectangle VaultCardRect(int index);
-    static Rectangle VaultInfiniteAmmoRect();
-    static Rectangle ClipboardTabRect(int index);
-    static Rectangle EndingButtonRect(int index);
-    static Rectangle PauseButtonRect(int index);
+    static Rectangle MainButtonRect(int i) { return {38.0f, 274.0f + 64.0f * i, 434.0f, 52.0f}; }
+    static Rectangle MainLeaderboardRect() { return {492.0f, 34.0f, 330.0f, 594.0f}; }
+    static Rectangle MainSettingsIconRect() { return {1206.0f, 34.0f, 54.0f, 54.0f}; }
+    static Rectangle SettingsModalRect() { return {330.0f, 96.0f, 620.0f, 528.0f}; }
+    static Rectangle SettingsCloseXRect() { return {904.0f, 110.0f, 32.0f, 32.0f}; }
+    static Rectangle SettingsSliderMinusRect(int r) { return {364.0f, 188.0f + r * 72.0f, 34.0f, 30.0f}; }
+    static Rectangle SettingsSliderTrackRect(int r) { return {408.0f, 196.0f + r * 72.0f, 464.0f, 14.0f}; }
+    static Rectangle SettingsSliderPlusRect(int r) { return {882.0f, 188.0f + r * 72.0f, 34.0f, 30.0f}; }
+    static Rectangle SettingsToggleRect(int i) { return {(i % 2 == 0) ? 364.0f : 650.0f, 398.0f + (i / 2) * 48.0f, 266.0f, 36.0f}; }
+    static Rectangle SettingsResetRect() { return {364.0f, 548.0f, 210.0f, 46.0f}; }
+    static Rectangle SettingsDoneRect() { return {604.0f, 548.0f, 312.0f, 46.0f}; }
+    static Rectangle TermsRowRect(int i) { return {132.0f, 110.0f + 77.0f * i, 1016.0f, 69.0f}; }
+    static Rectangle TermsSelectAllRect() { return {958.0f, 497.0f, 190.0f, 36.0f}; }
+    static Rectangle TermsMusicToggleRect() { return {796.0f, 634.0f, 174.0f, 30.0f}; }
+    static Rectangle TermsSfxToggleRect() { return {980.0f, 634.0f, 150.0f, 30.0f}; }
+    static Rectangle NameInputRect() { return {140.0f, 544.0f, 620.0f, 76.0f}; }
+    static Rectangle ProceedButtonRect() { return {800.0f, 548.0f, 330.0f, 68.0f}; }
+    static Rectangle VaultModePillRect(int i) { return {26.0f + i * 176.0f, 16.0f, 168.0f, 32.0f}; }
+    static Rectangle VaultMusicToggleRect() { return {744.0f, 16.0f, 152.0f, 32.0f}; }
+    static Rectangle VaultSfxToggleRect() { return {904.0f, 16.0f, 134.0f, 32.0f}; }
+    static Rectangle VaultInfiniteAmmoRect() { return {1048.0f, 16.0f, 206.0f, 32.0f}; }
+    static Rectangle VaultCardRect(int i) { return {26.0f + 420.0f * (i % 3), 58.0f + 278.0f * (i / 3), 400.0f, 268.0f}; }
+    static Rectangle ClipboardTabRect(int i) {
+        const float x[4] = {190.0f, 385.0f, 580.0f, 895.0f}, w[4] = {180.0f, 180.0f, 290.0f, 235.0f};
+        return {x[i], 671.0f, w[i], 39.0f};
+    }
+    static Rectangle EndingButtonRect(int i) { return (i == 0) ? Rectangle{355.0f, 393.0f, 370.0f, 58.0f} : Rectangle{747.0f, 393.0f, 178.0f, 58.0f}; }
+    static Rectangle PauseButtonRect(int i) { return {470.0f, 250.0f + i * 58.0f, 340.0f, 46.0f}; }
 
-    [[nodiscard]] GameState State() const noexcept { return state_; }
-    [[nodiscard]] bool ShouldExit() const noexcept { return exitProgram_; }
-    [[nodiscard]] DrillMode SelectedDrill() const noexcept { return selectedDrill_; }
-    [[nodiscard]] bool IsFreePractice() const noexcept { return isFreePractice_; }
-    [[nodiscard]] bool IsPaused() const noexcept { return paused_; }
-    [[nodiscard]] const std::array<bool, kTermCount>& TermsChecked() const noexcept { return termsChecked_; }
-    [[nodiscard]] const std::string& PlayerName() const noexcept { return playerName_; }
-    [[nodiscard]] int SelectedGunIndex() const noexcept { return selectedGunIndex_; }
-    [[nodiscard]] const Gun& SelectedGun() const noexcept { return kGuns[static_cast<std::size_t>(selectedGunIndex_)]; }
-    [[nodiscard]] int MenuFocus() const noexcept { return menuFocus_; }
-    [[nodiscard]] int TermsFocus() const noexcept { return termsFocus_; }
-    [[nodiscard]] float Elapsed() const noexcept { return elapsed_; }
-    [[nodiscard]] float ClipboardElapsed() const noexcept { return clipboardElapsed_; }
-    [[nodiscard]] float DisplayScore() const noexcept { return displayScore_; }
-    [[nodiscard]] Vector2 Mouse() const noexcept { return mouse_; }
-    [[nodiscard]] bool InfiniteAmmoPref() const noexcept { return infiniteAmmoPref_; }
-    [[nodiscard]] bool IsSettingsOpen() const noexcept { return settingsOpen_; }
-    [[nodiscard]] int ActiveSettingsSlider() const noexcept { return activeSettingsSlider_; }
-    [[nodiscard]] bool IsFullscreenMode() const noexcept { return isFullscreen_; }
+    bool ShouldExit() const { return exitProgram_; }
+    DrillMode SelectedDrill() const { return selectedDrill_; }
+    bool IsFreePracticeMode() const { return isFreePractice_; }
+    bool IsPaused() const { return paused_; }
+    const bool* TermsChecked() const { return termsChecked_; }
+    const std::string& PlayerName() const { return playerName_; }
+    int SelectedGunIndex() const { return selectedGunIndex_; }
+    const Gun& SelectedGun() const { return kGuns[selectedGunIndex_]; }
+    int MenuFocus() const { return menuFocus_; }
+    int TermsFocus() const { return termsFocus_; }
+    float Elapsed() const { return elapsed_; }
+    float ClipboardElapsed() const { return clipboardElapsed_; }
+    float DisplayScore() const { return displayScore_; }
+    Vector2 Mouse() const { return mouse_; }
+    bool InfiniteAmmoPref() const { return infiniteAmmoPref_; }
+    bool IsSettingsOpen() const { return settingsOpen_; }
+    int ActiveSettingsSlider() const { return activeSettingsSlider_; }
+    bool IsFullscreenMode() const { return isFullscreen_; }
 
-    [[nodiscard]] const Session& CurrentSession() const noexcept { return session_; }
-    [[nodiscard]] const RunHistory& History() const noexcept { return history_; }
-    [[nodiscard]] const AudioEngine& Audio() const noexcept { return audio_; }
-    [[nodiscard]] const VfxManager& Vfx() const noexcept { return vfx_; }
-    [[nodiscard]] const InstructorCoach& Instructor() const noexcept { return instructor_; }
-    [[nodiscard]] const Font& RegularFont() const noexcept { return font_; }
-    [[nodiscard]] const Font& BoldFont() const noexcept { return bold_; }
-    [[nodiscard]] const Texture2D& InstructorTexture() const noexcept { return instructorTex_; }
-    [[nodiscard]] bool HasInstructorTexture() const noexcept { return hasInstructorTex_; }
-    [[nodiscard]] const Texture2D& InstructorAvatarTexture() const noexcept { return instructorAvatarTex_; }
-    [[nodiscard]] bool HasInstructorAvatarTexture() const noexcept { return hasInstructorAvatarTex_; }
-    [[nodiscard]] const Texture2D& ClubLogoTexture() const noexcept { return clubLogoTex_; }
-    [[nodiscard]] bool HasClubLogoTexture() const noexcept { return hasClubLogoTex_; }
-    [[nodiscard]] const Texture2D& AneeqLogoTexture() const noexcept { return aneeqLogoTex_; }
-    [[nodiscard]] bool HasAneeqLogoTexture() const noexcept { return hasAneeqLogoTex_; }
-    [[nodiscard]] const Texture2D& UnitBadgeTexture() const noexcept { return unitBadgeTex_; }
-    [[nodiscard]] bool HasUnitBadgeTexture() const noexcept { return hasUnitBadgeTex_; }
-    [[nodiscard]] const Texture2D& ForceBadgeTexture() const noexcept { return forceBadgeTex_; }
-    [[nodiscard]] bool HasForceBadgeTexture() const noexcept { return hasForceBadgeTex_; }
-    [[nodiscard]] const Texture2D& StampPassedTexture() const noexcept { return stampPassedTex_; }
-    [[nodiscard]] bool HasStampPassedTexture() const noexcept { return hasStampPassedTex_; }
-    [[nodiscard]] const Texture2D& StampTryAgainTexture() const noexcept { return stampTryAgainTex_; }
-    [[nodiscard]] bool HasStampTryAgainTexture() const noexcept { return hasStampTryAgainTex_; }
-    [[nodiscard]] const Texture2D& SettingsIconTexture() const noexcept { return settingsIconTex_; }
-    [[nodiscard]] bool HasSettingsIconTexture() const noexcept { return hasSettingsIconTex_; }
-    [[nodiscard]] const Texture2D& MenuVideoTexture() const noexcept { return menuVideoTex_; }
-    [[nodiscard]] bool HasMenuVideoTexture() const noexcept { return hasMenuVideoTex_; }
-    [[nodiscard]] const Texture2D& GunVaultBgTexture() const noexcept { return gunVaultBgTex_; }
-    [[nodiscard]] bool HasGunVaultBgTexture() const noexcept { return hasGunVaultBgTex_; }
-    [[nodiscard]] const Texture2D& TargetTexture() const noexcept { return targetTex_; }
-    [[nodiscard]] bool HasTargetTexture() const noexcept { return hasTargetTex_; }
-    [[nodiscard]] const Texture2D* GunTexture(int index) const noexcept;
+    const Session& CurrentSession() const { return session_; }
+    const RunHistory& History() const { return history_; }
+    const AudioEngine& Audio() const { return audio_; }
+    const VfxManager& Vfx() const { return vfx_; }
+    const InstructorCoach& Instructor() const { return instructor_; }
+    const Font& RegularFont() const { return font_; }
+    const Font& BoldFont() const { return bold_; }
+    bool HasTexture(TextureId id) const { return hasTex_[id]; }
+    const Texture2D& GetTexture(TextureId id) const { return textures_[id]; }
+    const Texture2D* GunTexture(int idx) const;
+    bool HasMenuVideoTexture() const { return hasMenuVideoTex_; }
+    const Texture2D& MenuVideoTexture() const { return menuVideoTex_; }
 
 private:
     void SaveProgress() const;
-
+    void ApplySettingsSlider(int row, float value);
+    float ReadSettingsSlider(int row) const;
     void UpdateMainMenu(const Input& input);
     void UpdateTerms(const Input& input);
     void UpdateVault(const Input& input);
     void UpdateRange(const Input& input, float dt);
     void UpdateClipboard(const Input& input, float dt);
 
-    GameState state_ = GameState::MainMenu;
-    bool exitProgram_ = false;
-    DrillMode selectedDrill_ = DrillMode::Evaluation;
-    bool isFreePractice_ = false;
-    bool paused_ = false;
-    bool infiniteAmmoPref_ = false;
-    bool settingsOpen_ = false;
-    int activeSettingsSlider_ = -1;
-    bool isFullscreen_ = false;
-    bool wasMaximizedBeforeFs_ = false;
-    Vector2 savedWindowPos_{100.0f, 80.0f};
-    int savedWindowW_ = kScreenWidth;
-    int savedWindowH_ = kScreenHeight;
-
-    std::array<bool, kTermCount> termsChecked_{};
-    std::string playerName_;
-
-    int selectedGunIndex_ = 0;
-    int menuFocus_ = 0;
-    int termsFocus_ = kTermsFocusName;
-    bool triggerArmed_ = false;
-
-    float elapsed_ = 0.0f;
-    float clipboardElapsed_ = 0.0f;
-    float displayScore_ = 0.0f;
-    int lastTypedChars_ = 0;
-    bool stampSoundPlayed_ = false;
-    std::uint32_t nextSeed_ = 0;
-    Vector2 mouse_{-30.0f, -30.0f};
-    Rectangle viewport_{0.0f, 0.0f, static_cast<float>(kScreenWidth), static_cast<float>(kScreenHeight)};
+    GameState state_ = STATE_MAIN_MENU;
+    DrillMode selectedDrill_ = DRILL_EVALUATION;
+    bool exitProgram_ = false, isFreePractice_ = false, paused_ = false, infiniteAmmoPref_ = false;
+    bool settingsOpen_ = false, isFullscreen_ = false, wasMaximizedBeforeFs_ = false;
+    bool triggerArmed_ = false, stampSoundPlayed_ = false, initialized_ = false;
+    int activeSettingsSlider_ = -1, savedWindowW_ = kScreenWidth, savedWindowH_ = kScreenHeight;
+    int selectedGunIndex_ = 0, menuFocus_ = 0, termsFocus_ = kTermsFocusName, lastTypedChars_ = 0;
+    Vector2 savedWindowPos_ = {100.0f, 80.0f}, mouse_ = {-30.0f, -30.0f};
+    Rectangle viewport_ = {0.0f, 0.0f, static_cast<float>(kScreenWidth), static_cast<float>(kScreenHeight)};
+    float elapsed_ = 0.0f, clipboardElapsed_ = 0.0f, displayScore_ = 0.0f;
+    unsigned int nextSeed_ = 0;
+    bool termsChecked_[kTermCount] = {};
+    std::string playerName_, savePath_ = "shooting_range_save.cfg";
 
     Session session_;
     RunHistory history_;
     AudioEngine audio_;
     VfxManager vfx_;
     InstructorCoach instructor_;
-
-    Font font_{};
-    Font bold_{};
-    bool ownsFont_ = false;
-    bool ownsBold_ = false;
-    Texture2D instructorTex_{};
-    bool hasInstructorTex_ = false;
-    Texture2D instructorAvatarTex_{};
-    bool hasInstructorAvatarTex_ = false;
-    Texture2D clubLogoTex_{};
-    bool hasClubLogoTex_ = false;
-    Texture2D aneeqLogoTex_{};
-    bool hasAneeqLogoTex_ = false;
-    Texture2D unitBadgeTex_{};
-    bool hasUnitBadgeTex_ = false;
-    Texture2D forceBadgeTex_{};
-    bool hasForceBadgeTex_ = false;
-    Texture2D stampPassedTex_{};
-    bool hasStampPassedTex_ = false;
-    Texture2D stampTryAgainTex_{};
-    bool hasStampTryAgainTex_ = false;
-    Texture2D settingsIconTex_{};
-    bool hasSettingsIconTex_ = false;
     VideoBackground menuVideo_;
-    Texture2D menuVideoTex_{};
-    bool hasMenuVideoTex_ = false;
-    Texture2D gunVaultBgTex_{};
-    bool hasGunVaultBgTex_ = false;
-    Texture2D targetTex_{};
-    bool hasTargetTex_ = false;
-    std::array<Texture2D, kGunCount> gunTextures_{};
-    std::array<bool, kGunCount> hasGunTexture_{};
-    bool initialized_ = false;
-    std::string savePath_{"shooting_range_save.cfg"};
+
+    Font font_ = {}, bold_ = {};
+    bool ownsFont_ = false, ownsBold_ = false, hasMenuVideoTex_ = false;
+    Texture2D menuVideoTex_ = {}, textures_[TEX_COUNT] = {};
+    bool hasTex_[TEX_COUNT] = {};
 };
 
 void DrawMainMenu(const App& app);

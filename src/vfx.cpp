@@ -1,32 +1,26 @@
 #include "vfx.hpp"
+#include "range_model.hpp"
 
-#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace sr {
 
 void VfxManager::Clear() {
-    particles_.clear();
-    popups_.clear();
-    shells_.clear();
-    shakePixels_ = 0.0f;
-    hitmarkerTimer_ = 0.0f;
+    particleCount_ = popupCount_ = shellCount_ = 0;
+    shakePixels_ = hitmarkerTimer_ = weaponKick_ = muzzleFlash_ = 0.0f;
     hitmarkerGold_ = false;
-    weaponKick_ = 0.0f;
-    muzzleFlash_ = 0.0f;
 }
 
 float VfxManager::RandRange(float lo, float hi) {
     std::uint32_t x = rng_;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
     rng_ = x;
     return lo + (hi - lo) * (static_cast<float>(x >> 8) * (1.0f / 16777216.0f));
 }
 
 void VfxManager::AddShake(float pixels) {
-    shakePixels_ = std::min(10.0f, std::max(shakePixels_, pixels));
+    shakePixels_ = ClampFloat((pixels > shakePixels_) ? pixels : shakePixels_, 0.0f, 10.0f);
 }
 
 void VfxManager::TriggerHitmarker(bool bullseye, bool bonus) {
@@ -35,147 +29,126 @@ void VfxManager::TriggerHitmarker(bool bullseye, bool bonus) {
 }
 
 void VfxManager::TriggerWeaponKick(float kickAmount, bool isShotgun) {
-    weaponKick_ = std::min(1.0f, weaponKick_ + kickAmount);
+    weaponKick_ = ClampFloat(weaponKick_ + kickAmount, 0.0f, 1.0f);
     muzzleFlash_ = 0.075f;
-
-    ShellCasing shell{};
-    shell.pos = {1042.0f, 616.0f};
-    shell.vel = {RandRange(130.0f, 235.0f), RandRange(-290.0f, -195.0f)};
-    shell.angle = RandRange(0.0f, 360.0f);
-    shell.spin = RandRange(360.0f, 780.0f);
-    shell.life = 0.95f;
-    shell.maxLife = 0.95f;
-    shell.isShotgunShell = isShotgun;
-    if (shells_.size() < 32) shells_.push_back(shell);
+    if (shellCount_ < kMaxShells) {
+        ShellCasing s;
+        s.pos = {1042.0f, 616.0f};
+        s.vel = {RandRange(130.0f, 235.0f), RandRange(-290.0f, -195.0f)};
+        s.angle = RandRange(0.0f, 360.0f);
+        s.spin = RandRange(360.0f, 780.0f);
+        s.life = s.maxLife = 0.95f;
+        s.isShotgunShell = isShotgun;
+        shells_[shellCount_++] = s;
+    }
 }
 
 void VfxManager::SpawnHitBurst(Vector2 pos, bool bullseye, bool bonus) {
-    const int count = bonus ? 22 : (bullseye ? 16 : 9);
-    for (int i = 0; i < count && particles_.size() < 240; ++i) {
-        const float angle = RandRange(0.0f, 6.2831853f);
-        const float speed = RandRange(55.0f, bonus ? 260.0f : 190.0f);
-        Particle p{};
+    int count = bonus ? 22 : (bullseye ? 16 : 9);
+    for (int i = 0; i < count && particleCount_ < kMaxParticles; ++i) {
+        float a = RandRange(0.0f, 6.2831853f), spd = RandRange(55.0f, bonus ? 260.0f : 190.0f);
+        Particle p;
         p.pos = pos;
-        p.vel = {std::cos(angle) * speed, std::sin(angle) * speed - RandRange(15.0f, 65.0f)};
+        p.vel = {std::cos(a) * spd, std::sin(a) * spd - RandRange(15.0f, 65.0f)};
         p.size = RandRange(2.2f, bonus ? 5.0f : 4.2f);
-        p.maxLife = RandRange(0.28f, 0.58f);
-        p.life = p.maxLife;
-        p.gravity = 320.0f;
-        p.rotation = RandRange(0.0f, 360.0f);
-        p.spin = RandRange(-380.0f, 380.0f);
+        p.life = p.maxLife = RandRange(0.28f, 0.58f);
+        p.gravity = 320.0f; p.rotation = RandRange(0.0f, 360.0f); p.spin = RandRange(-380.0f, 380.0f);
         p.isSquare = (i % 2 == 0);
-        if (bonus) {
-            p.color = (i % 3 == 0) ? Color{255, 215, 86, 255} : Color{245, 240, 225, 255};
-        } else if (bullseye) {
-            p.color = (i % 3 == 0) ? Color{244, 194, 56, 255} : Color{122, 223, 151, 255};
-        } else {
-            p.color = (i % 2 == 0) ? Color{245, 240, 225, 255} : Color{140, 224, 164, 255};
-        }
-        particles_.push_back(p);
+        if (bonus) p.color = (i % 3 == 0) ? Color{255, 215, 86, 255} : Color{245, 240, 225, 255};
+        else if (bullseye) p.color = (i % 3 == 0) ? Color{244, 194, 56, 255} : Color{122, 223, 151, 255};
+        else p.color = (i % 2 == 0) ? Color{245, 240, 225, 255} : Color{140, 224, 164, 255};
+        particles_[particleCount_++] = p;
     }
 }
 
 void VfxManager::SpawnMissDust(Vector2 pos) {
-    for (int i = 0; i < 6 && particles_.size() < 240; ++i) {
-        const float angle = RandRange(0.0f, 6.2831853f);
-        const float speed = RandRange(22.0f, 88.0f);
-        Particle p{};
-        p.pos = pos;
-        p.vel = {std::cos(angle) * speed, std::sin(angle) * speed - 18.0f};
-        p.size = RandRange(2.0f, 4.0f);
-        p.maxLife = RandRange(0.22f, 0.42f);
-        p.life = p.maxLife;
+    for (int i = 0; i < 6 && particleCount_ < kMaxParticles; ++i) {
+        float a = RandRange(0.0f, 6.2831853f), spd = RandRange(22.0f, 88.0f);
+        Particle p;
+        p.pos = pos; p.vel = {std::cos(a) * spd, std::sin(a) * spd - 18.0f};
+        p.size = RandRange(2.0f, 4.0f); p.life = p.maxLife = RandRange(0.22f, 0.42f);
         p.gravity = 120.0f;
         p.color = (i % 2 == 0) ? Color{244, 143, 66, 210} : Color{169, 179, 190, 170};
-        particles_.push_back(p);
+        particles_[particleCount_++] = p;
     }
 }
 
 void VfxManager::SpawnMuzzleSmoke(Vector2 pos) {
-    for (int i = 0; i < 4 && particles_.size() < 240; ++i) {
-        Particle p{};
+    for (int i = 0; i < 4 && particleCount_ < kMaxParticles; ++i) {
+        Particle p;
         p.pos = {pos.x + RandRange(-8.0f, 8.0f), pos.y + RandRange(-6.0f, 6.0f)};
         p.vel = {RandRange(-18.0f, 24.0f), RandRange(-55.0f, -25.0f)};
-        p.size = RandRange(5.0f, 11.0f);
-        p.maxLife = RandRange(0.35f, 0.60f);
-        p.life = p.maxLife;
-        p.gravity = -20.0f;
-        p.color = Color{215, 220, 226, 95};
-        particles_.push_back(p);
+        p.size = RandRange(5.0f, 11.0f); p.life = p.maxLife = RandRange(0.35f, 0.60f);
+        p.gravity = -20.0f; p.color = Color{215, 220, 226, 95};
+        particles_[particleCount_++] = p;
     }
 }
 
-void VfxManager::SpawnPopup(Vector2 pos, std::string text, std::string subtext,
+void VfxManager::SpawnPopup(Vector2 pos, const std::string& text, const std::string& subtext,
                             Color color, float fontSize, float duration) {
-    FloatingPopup popup{};
-    popup.pos = pos;
-    popup.vel = {RandRange(-10.0f, 10.0f), -48.0f};
-    popup.text = std::move(text);
-    popup.subtext = std::move(subtext);
-    popup.life = duration;
-    popup.maxLife = duration;
-    popup.fontSize = fontSize;
-    popup.color = color;
-    if (popups_.size() >= 28) popups_.erase(popups_.begin());
-    popups_.push_back(std::move(popup));
+    if (popupCount_ >= kMaxPopups) {
+        for (int i = 0; i + 1 < kMaxPopups; ++i) popups_[i] = popups_[i + 1];
+        popupCount_ = kMaxPopups - 1;
+    }
+    FloatingPopup f;
+    f.pos = pos; f.vel = {RandRange(-10.0f, 10.0f), -48.0f};
+    f.text = text; f.subtext = subtext;
+    f.life = f.maxLife = duration; f.fontSize = fontSize; f.color = color;
+    popups_[popupCount_++] = f;
 }
 
 void VfxManager::Update(float dt) {
     if (dt <= 0.0f) return;
+    shakePixels_ = ClampFloat(shakePixels_ - dt * 28.0f, 0.0f, 10.0f);
+    hitmarkerTimer_ = ClampFloat(hitmarkerTimer_ - dt, 0.0f, 1.0f);
+    weaponKick_ = ClampFloat(weaponKick_ - dt * 6.5f, 0.0f, 1.0f);
+    muzzleFlash_ = ClampFloat(muzzleFlash_ - dt, 0.0f, 1.0f);
 
-    shakePixels_ = std::max(0.0f, shakePixels_ - dt * 28.0f);
-    hitmarkerTimer_ = std::max(0.0f, hitmarkerTimer_ - dt);
-    weaponKick_ = std::max(0.0f, weaponKick_ - dt * 6.5f);
-    muzzleFlash_ = std::max(0.0f, muzzleFlash_ - dt);
-
-    for (Particle& p : particles_) {
+    int wp = 0;
+    for (int i = 0; i < particleCount_; ++i) {
+        Particle& p = particles_[i];
         p.life -= dt;
-        p.vel.y += p.gravity * dt;
-        p.pos.x += p.vel.x * dt;
-        p.pos.y += p.vel.y * dt;
-        p.rotation += p.spin * dt;
+        if (p.life <= 0.0f) continue;
+        p.vel.y += p.gravity * dt; p.pos.x += p.vel.x * dt; p.pos.y += p.vel.y * dt; p.rotation += p.spin * dt;
+        if (wp != i) particles_[wp] = p;
+        ++wp;
     }
-    particles_.erase(std::remove_if(particles_.begin(), particles_.end(),
-        [](const Particle& p) { return p.life <= 0.0f; }), particles_.end());
+    particleCount_ = wp;
 
-    for (FloatingPopup& f : popups_) {
+    int wf = 0;
+    for (int i = 0; i < popupCount_; ++i) {
+        FloatingPopup& f = popups_[i];
         f.life -= dt;
-        f.pos.x += f.vel.x * dt;
-        f.pos.y += f.vel.y * dt;
-        f.vel.y *= std::max(0.0f, 1.0f - dt * 2.2f);
+        if (f.life <= 0.0f) continue;
+        f.pos.x += f.vel.x * dt; f.pos.y += f.vel.y * dt;
+        f.vel.y *= ClampFloat(1.0f - dt * 2.2f, 0.0f, 1.0f);
+        if (wf != i) popups_[wf] = f;
+        ++wf;
     }
-    popups_.erase(std::remove_if(popups_.begin(), popups_.end(),
-        [](const FloatingPopup& f) { return f.life <= 0.0f; }), popups_.end());
+    popupCount_ = wf;
 
-    for (ShellCasing& s : shells_) {
+    int ws = 0;
+    for (int i = 0; i < shellCount_; ++i) {
+        ShellCasing& s = shells_[i];
         s.life -= dt;
-        s.vel.y += 980.0f * dt;
-        s.pos.x += s.vel.x * dt;
-        s.pos.y += s.vel.y * dt;
-        s.angle += s.spin * dt;
+        if (s.life <= 0.0f) continue;
+        s.vel.y += 980.0f * dt; s.pos.x += s.vel.x * dt; s.pos.y += s.vel.y * dt; s.angle += s.spin * dt;
         if (!s.bounced && s.pos.y >= 656.0f) {
-            s.pos.y = 656.0f;
-            s.vel.y = -s.vel.y * 0.42f;
-            s.vel.x *= 0.72f;
-            s.spin *= 0.65f;
-            s.bounced = true;
+            s.pos.y = 656.0f; s.vel.y *= -0.42f; s.vel.x *= 0.72f; s.spin *= 0.65f; s.bounced = true;
         }
+        if (ws != i) shells_[ws] = s;
+        ++ws;
     }
-    shells_.erase(std::remove_if(shells_.begin(), shells_.end(),
-        [](const ShellCasing& s) { return s.life <= 0.0f; }), shells_.end());
+    shellCount_ = ws;
 }
 
-Vector2 VfxManager::ShakeOffset(float elapsed) const noexcept {
+Vector2 VfxManager::ShakeOffset(float elapsed) const {
     if (shakePixels_ <= 0.05f) return {0.0f, 0.0f};
-    return {
-        std::sin(elapsed * 191.0f) * shakePixels_,
-        std::cos(elapsed * 227.0f) * shakePixels_ * 0.75f
-    };
+    return {std::sin(elapsed * 191.0f) * shakePixels_, std::cos(elapsed * 227.0f) * shakePixels_ * 0.75f};
 }
 
-float VfxManager::HitmarkerAlpha() const noexcept {
-    if (hitmarkerTimer_ <= 0.0f) return 0.0f;
-    return std::clamp(hitmarkerTimer_ / 0.14f, 0.0f, 1.0f);
+float VfxManager::HitmarkerAlpha() const {
+    return (hitmarkerTimer_ <= 0.0f) ? 0.0f : ClampFloat(hitmarkerTimer_ / 0.14f, 0.0f, 1.0f);
 }
 
 }  // namespace sr
