@@ -24,9 +24,9 @@ A desktop **C++20 / raylib 5.5 / CMake** tactical shooting range simulator and v
   - **JF-40 Revolver** — Semi-automatic (`MAGNUM 2.5x`, 6 rds, 2.5× score)
   - Each weapon features unique recoil bloom, magazine capacity, reload timing, acoustic profile, realistic recoil kick, and barrel-aligned muzzle flash.
 - **4 Drill Modes**
-  - **Standard Evaluation** — 60 seconds, 1,000 pts to pass
-  - **Rapid Drill** — 60 seconds high-tempo sprint, 400 pts to pass
-  - **Precision Gauntlet** — 90 seconds compact targets, 700 pts to pass
+  - **Standard Evaluation** — 60 seconds, 500 pts to pass
+  - **Rapid Drill** — 60 seconds high-tempo sprint, 250 pts to pass
+  - **Precision Gauntlet** — 90 seconds compact targets, 400 pts to pass
   - **Free Practice** — Untimed open bay with live `1–6` weapon switching
 - **Interactive Game Settings Window & Persistent Save**
   - Click the spinning **Settings** gear icon (`assets/settings_icon.png`) in the top-right of the Main Menu to adjust **Master Volume**, **Music Volume**, and **Sound Effects (SFX) Volume** via sliders or `[-]`/`[+]` buttons, toggle **Music**, **SFX**, **Fullscreen/Windowed**, and **Infinite Ammo / Tactical Reload**, or reset defaults.

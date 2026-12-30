@@ -128,10 +128,10 @@ Configured via `sr::GetDrillConfig(DrillMode)` (`src/range_model.cpp`):
 
 | Drill Mode (`enum DrillMode`) | UI Short Label | Duration | Pass Score | Target Radius | Target Lifetime | Spawn Interval | Bonus Chance | Bonus Speed Scale | Special Mechanics |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| **`DRILL_EVALUATION`** | `EVALUATION (60s)` | `60.0s` | **1,000 pts** | `46 – 62 px` | `4.5s` | `0.70 – 1.30s` | `20%` | `1.00×` | Official qualification baseline; requires Terms & Name sign-in |
-| **`DRILL_RAPID`** | `RAPID (60s)` | `60.0s` | **400 pts** | `44 – 58 px` | `4.5s` | `0.45 – 0.85s` | `25%` | `1.15×` | High-tempo target cycling with faster bonus targets |
-| **`DRILL_PRECISION`** | `PRECISION (90s)` | `90.0s` | **700 pts** | `34 – 48 px` | `3.9s` | `0.58 – 1.05s` | `30%` | `1.28×` | Compact targets (34px bonus radius) and shorter dwell window |
-| **`DRILL_FREE_PRACTICE`** | `FREE PRACTICE` | Untimed | `1,000 pts` *(ref)* | `46 – 62 px` | `4.5s` | `0.65 – 1.20s` | `22%` | `1.00×` | Direct Armory access; live `1–6` weapon switching; `Enter` finishes drill |
+| **`DRILL_EVALUATION`** | `EVALUATION (60s)` | `60.0s` | **500 pts** | `46 – 62 px` | `4.5s` | `0.70 – 1.30s` | `20%` | `1.00×` | Official qualification baseline; requires Terms & Name sign-in |
+| **`DRILL_RAPID`** | `RAPID (60s)` | `60.0s` | **250 pts** | `44 – 58 px` | `4.5s` | `0.45 – 0.85s` | `25%` | `1.15×` | High-tempo target cycling with faster bonus targets |
+| **`DRILL_PRECISION`** | `PRECISION (90s)` | `90.0s` | **400 pts** | `34 – 48 px` | `3.9s` | `0.58 – 1.05s` | `30%` | `1.28×` | Compact targets (34px bonus radius) and shorter dwell window |
+| **`DRILL_FREE_PRACTICE`** | `FREE PRACTICE` | Untimed | `500 pts` *(ref)* | `46 – 62 px` | `4.5s` | `0.65 – 1.20s` | `22%` | `1.00×` | Direct Armory access; live `1–6` weapon switching; `Enter` finishes drill |
 
 ---
 
@@ -168,12 +168,12 @@ where $M_{\text{bonus}} \in \{1, 3\}$, $M_{\text{headshot}} \in \{1, 2\}$, and $
 - **Best Shot Index**: Stored as a sentinel integer `bestShotIndex_` (`-1` when none), picking highest `points` and breaking ties by lowest `reactionTime`.
 
 #### Scaled Rank Classification
-| Rank | Scaling Factor | Standard Eval (`1,000`) | Rapid Drill (`400`) | Precision Gauntlet (`700`) |
+| Rank | Scaling Factor | Standard Eval (`500`) | Rapid Drill (`250`) | Precision Gauntlet (`400`) |
 | :--- | :-: | :-: | :-: | :-: |
-| **Expert** | `1.60×` | `≥ 1,600 pts` | `≥ 640 pts` | `≥ 1,120 pts` |
-| **Sharpshooter** | `1.10×` | `≥ 1,100 pts` | `≥ 440 pts` | `≥ 770 pts` |
-| **Marksman** | `0.60×` | `≥ 600 pts` | `≥ 240 pts` | `≥ 420 pts` |
-| **Recruit** | `< 0.60×` | `< 600 pts` | `< 240 pts` | `< 420 pts` |
+| **Expert** | `1.20×` | `≥ 600 pts` | `≥ 300 pts` | `≥ 480 pts` |
+| **Sharpshooter** | `0.80×` | `≥ 400 pts` | `≥ 200 pts` | `≥ 320 pts` |
+| **Marksman** | `0.40×` | `≥ 200 pts` | `≥ 100 pts` | `≥ 160 pts` |
+| **Recruit** | `< 0.40×` | `< 200 pts` | `< 100 pts` | `< 160 pts` |
 
 ---
 
@@ -263,7 +263,7 @@ The headless CTest executable `range_tests` (`tests/test_range.cpp`, 126 lines) 
 2. **Elliptical Headshot Geometry & Recursive Impact Scan (`1b`)**: Verifies head-marker inclusion (`y - 1.578 × R`), lateral/torso exclusion, `Headshots() == 1`, `TotalPoints() == 10`, and `Shots()[0].isHeadshot`.
 3. **Magazine, Auto-Reload & Cooldown Lifecycle**: Fires all 6 rounds of `JF-40 Revolver`, verifies auto-reload trigger at `0`, advances `2.0s`, and verifies full `6`-round refill.
 4. **Deadline-First Termination Rule**: Advances `DRILL_RAPID` past `0.01s` remaining with `dt = 0.02s`, verifying `sessionEnded == true`, `IsFinished() == true`, and `TimeLeft() == 0.0f`.
-5. **RunHistory, Selection Sort, Recursion & 2×2 Matrix Rotation**: Verifies `GetSortedScoresDescending()` (`1200, 850, 500`), `DetermineRank(1600) == "Expert"`, recursive `AllTermsChecked()`, and 90° 2×2 rotation matrix accuracy (`(10, 0) → (0, 10)`).
+5. **RunHistory, Selection Sort, Recursion & 2×2 Matrix Rotation**: Verifies `GetSortedScoresDescending()` (`1200, 850, 500`), `DetermineRank(...)` across all 4 ranks and scaled drill modes (`Recruit`, `Marksman`, `Sharpshooter`, `Expert`), recursive `AllTermsChecked()`, and 90° 2×2 rotation matrix accuracy (`(10, 0) → (0, 10)`).
 6. **Portable File Save/Load Roundtrip**: Writes `test_save_roundtrip.cfg` via `SaveToFile()`, reloads into a fresh `RunHistory` via `LoadFromFile()`, asserts every persisted field, and removes the temp file cleanly on Windows/Linux/macOS.
 
 ---
